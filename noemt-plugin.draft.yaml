@@ -1,0 +1,14 @@
+id: mobile-write
+name: noemt Write
+kind: client
+version: 0.1.0
+repo: https://git.noemt.dev/noemt/mobile-write.git
+description: Flutter handwriting notes client for Android and iOS.
+requires:
+  - sso
+  - write
+  - design
+optional: []
+runtime:
+  type: flutter
+provides: {}
