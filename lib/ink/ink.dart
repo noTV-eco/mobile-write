@@ -110,15 +110,17 @@ class InkPage {
     required this.id,
     required this.notebookId,
     List<InkStroke>? strokes,
+    this.template = 'blank',
   }) : strokes = strokes ?? [];
   final String id, notebookId;
+  String template;
   final List<InkStroke> strokes;
   Map<String, dynamic> toJson() => {
     'id': id,
     'notebookId': notebookId,
     'rev': 0,
     'paper': {
-      'template': 'blank',
+      'template': template,
       'size': {'w': 595, 'h': 842},
       'color': '#FFFFFF',
     },
@@ -135,6 +137,7 @@ class InkPage {
     return InkPage(
       id: j['id'] as String,
       notebookId: j['notebookId'] as String,
+      template: ((j['paper'] as Map?)?['template'] as String?) ?? 'blank',
       strokes: (j['strokes'] as List)
           .map((s) => InkStroke.fromJson(s as Map<String, dynamic>))
           .toList(),

@@ -19,6 +19,10 @@ void main() {
     expect(copy.notebookId, 'book');
     expect(copy.strokes.single.toJson(), stroke().toJson());
   });
+  test('paper template survives an Ink v1 round trip', () {
+    final page = InkPage(id: 'page', notebookId: 'book', template: 'dotted');
+    expect(InkPage.decode(page.encode()).template, 'dotted');
+  });
   test('point validation rejects invalid pressure and nonintegral time', () {
     expect(() => InkPoint.fromJson([0, 0, 2, 0, 0]), throwsFormatException);
     expect(() => InkPoint.fromJson([0, 0, .5, 0, 1.5]), throwsFormatException);
