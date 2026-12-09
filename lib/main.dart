@@ -66,7 +66,9 @@ class _WriteAppState extends State<WriteApp> {
 
   @override
   void dispose() {
-    _sv?.dispose();
+    // After the subtree (editor, players) has released the services.
+    final sv = _sv;
+    if (sv != null) scheduleMicrotask(sv.dispose);
     super.dispose();
   }
 

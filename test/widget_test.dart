@@ -4,14 +4,7 @@ import 'package:noemt_write/app_services.dart';
 import 'package:noemt_write/main.dart';
 
 import 'support/test_services.dart';
-
-/// Pumps frames while real async work (SQLite, files) completes.
-Future<void> settle(WidgetTester tester, {int rounds = 12}) async {
-  for (var i = 0; i < rounds; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
+import 'support/widget_helpers.dart';
 
 void main() {
   late AppServices sv;
