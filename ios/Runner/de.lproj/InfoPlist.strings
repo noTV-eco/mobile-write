@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "noemt Write nimmt Audio zu deinen handschriftlichen Notizen auf.";
+"NSCameraUsageDescription" = "noemt Write kann Fotos, die du aufnimmst, in deine Notizen einfügen.";
+"NSPhotoLibraryUsageDescription" = "noemt Write kann Bilder aus deiner Fotomediathek in deine Notizen einfügen.";
