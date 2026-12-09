@@ -48,7 +48,6 @@ class FakeNotesServer {
   late final http.Client client = MockClient(_handle);
 
   static const _sha = r'^[0-9a-f]{64}$';
-  static const _notebookFields = ['title', 'subject', 'cover', 'pageOrder', 'tags'];
 
   Map<String, dynamic>? object(String kind, String id) {
     final o = _objs['$kind/$id'];
