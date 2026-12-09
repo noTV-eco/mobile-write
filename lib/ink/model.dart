@@ -8,6 +8,17 @@ import 'dart:ui';
 
 const inkTools = ['pen', 'pencil', 'marker', 'highlighter', 'brush'];
 const inkShapes = ['line', 'rect', 'ellipse', 'arrow', 'poly'];
+/// Normalises a wire timestamp to an ISO-8601 UTC string. The server sends
+/// epoch milliseconds; older or local data uses ISO strings.
+String? isoTime(Object? v) {
+  if (v is String && v.isNotEmpty) return v;
+  if (v is num && v.isFinite) return DateTime.fromMillisecondsSinceEpoch(v.toInt(), isUtc: true).toIso8601String();
+  return null;
+}
+
+/// Epoch milliseconds for an ISO timestamp (null when unparseable).
+int? epochMs(String iso) => DateTime.tryParse(iso)?.millisecondsSinceEpoch;
+
 const objectTypes = ['text', 'image', 'sticker', 'tape', 'link'];
 
 final _random = math.Random.secure();
@@ -537,7 +548,7 @@ class InkPage {
           for (final m in marks) AudioMark.fromJson((m as Map).cast<String, dynamic>()),
       ],
       hadAudioMarksKey: j.containsKey('audioMarks'),
-      updatedAt: j['updatedAt'] is String ? j['updatedAt'] as String : null,
+      updatedAt: isoTime(j['updatedAt']),
       extra: _extra(j, _known),
     );
   }

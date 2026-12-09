@@ -33,7 +33,7 @@ class ChangeItem {
     kind: j['kind'] as String,
     rev: (j['rev'] as num?)?.toInt() ?? 0,
     deleted: j['deleted'] == true,
-    updatedAt: j['updatedAt'] as String?,
+    updatedAt: j['updatedAt'] == null ? null : '${j['updatedAt']}',
     parentId: j['parentId'] as String?,
   );
 }

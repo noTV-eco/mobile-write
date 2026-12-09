@@ -85,8 +85,8 @@ class Notebook {
       subject: j['subject'] is String ? j['subject'] as String : '',
       cover: j['cover'] is String ? j['cover'] as String : null,
       pageOrder: [for (final p in (j['pageOrder'] as List?) ?? const []) if (p is String) p],
-      createdAt: j['createdAt'] as String?,
-      updatedAt: j['updatedAt'] as String?,
+      createdAt: isoTime(j['createdAt']),
+      updatedAt: isoTime(j['updatedAt']),
       rev: (j['rev'] as num?)?.toInt() ?? 0,
       tags: [for (final t in (j['tags'] as List?) ?? const []) if (t is String) t],
       favorite: j['favorite'] == true,
@@ -102,6 +102,34 @@ class Notebook {
   }
 
   Notebook copy() => Notebook.fromJson(toJson());
+
+  /// Fields the server does not store yet (it keeps only the contract
+  /// fields); they stay on this device and survive server pulls.
+  static const deviceLocalFields = {'favorite', 'trashedAt', 'sortIndex', 'defaultPaper'};
+
+  /// Body for `PUT /api/notes/notebooks/:id`: the server requires
+  /// `createdAt` as epoch milliseconds and sets `updatedAt` itself.
+  Map<String, dynamic> toWireJson() {
+    final j = toJson()..remove('updatedAt');
+    final ms = epochMs(createdAt);
+    if (ms == null) {
+      j.remove('createdAt');
+    } else {
+      j['createdAt'] = ms;
+    }
+    return j;
+  }
+
+  /// [server] with the device-local fields of [local] carried over.
+  static Notebook withLocalFields(Notebook server, Notebook? local) {
+    if (local == null) return server;
+    final j = server.toJson();
+    final l = local.toJson();
+    for (final k in deviceLocalFields) {
+      if (!j.containsKey(k) && l.containsKey(k)) j[k] = l[k];
+    }
+    return Notebook.fromJson(j);
+  }
 }
 
 /// Layout data for a page, kept in the database so the editor can lay out a

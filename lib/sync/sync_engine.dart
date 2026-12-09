@@ -39,6 +39,9 @@ class SyncEngine extends ChangeNotifier with WidgetsBindingObserver {
   String? lastError;
   int failures = 0;
   int conflictCopies = 0;
+
+  /// Assets the server refused for good (hash, type or quota); kept locally.
+  final Set<String> rejectedAssets = {};
   bool enabled = false;
   bool _running = false, _again = false;
   Timer? _debounceTimer, _periodicTimer, _retryTimer;
@@ -333,7 +336,7 @@ class SyncEngine extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _forkNotebook(String id) async {
     final nb = await store.notebook(id);
     if (nb == null) return;
-    final fork = Notebook.fromJson({...nb.toJson(), 'id': newId(), 'rev': 0, 'pageOrder': <String>[]});
+    final fork = Notebook.fromJson({...nb.toWireJson(), 'id': newId(), 'rev': 0, 'pageOrder': <String>[]});
     for (final pid in nb.pageOrder) {
       final p = await store.loadPage(pid);
       if (p == null) continue;
@@ -401,9 +404,10 @@ class SyncEngine extends ChangeNotifier with WidgetsBindingObserver {
           await api.uploadAsset(a.id, bytes, a.mime, start: offset, onProgress: (o) => store.setUploadOffset(a.id, o));
         }
         await store.setUploadOffset(a.id, bytes.length, done: true);
-      } on AssetRejected catch (e) {
+        rejectedAssets.remove(a.id);
+      } on AssetRejected {
         // Kept locally; never blocks the rest of the sync.
-        lastError = 'asset ${e.status}';
+        rejectedAssets.add(a.id);
       }
     }
     for (final row in await store.dirtyRows('notebooks')) {
@@ -458,12 +462,12 @@ class SyncEngine extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> _putNotebook(NotesApi api, Notebook nb, int rev, Set<String> changed) async {
     final sentAt = nb.updatedAt;
-    var res = await api.put('notebooks', nb.id, nb.toJson(), rev);
+    var res = await api.put('notebooks', nb.id, nb.toWireJson(), rev);
     if (res is PutConflict && (res.tombstone || res.server == null)) {
       // Deleted (or unknown) on the server while edited here: the local edit
       // revives it (If-Match: tombstone rev) or creates it again (0).
-      res = await api.put('notebooks', nb.id, nb.toJson(), res.tombstone ? _rev(res.server) : 0);
-      if (res is PutConflict && res.tombstone) res = await api.put('notebooks', nb.id, nb.toJson(), _rev(res.server));
+      res = await api.put('notebooks', nb.id, nb.toWireJson(), res.tombstone ? _rev(res.server) : 0);
+      if (res is PutConflict && res.tombstone) res = await api.put('notebooks', nb.id, nb.toWireJson(), _rev(res.server));
     }
     if (res is PutConflict) {
       final server = res.server != null && !res.tombstone ? Notebook.fromJson(res.server!) : await _fetchNotebook(api, nb.id);
@@ -474,7 +478,7 @@ class SyncEngine extends ChangeNotifier with WidgetsBindingObserver {
         final merged = mergeNotebook(nb, server);
         await _saveNotebookDirty(merged);
         changed.add(nb.id);
-        res = await api.put('notebooks', merged.id, merged.toJson(), server.rev);
+        res = await api.put('notebooks', merged.id, merged.toWireJson(), server.rev);
         if (res is PutOk) await store.markSynced('notebooks', nb.id, res.rev, expectedUpdatedAt: merged.updatedAt);
         return true;
       }

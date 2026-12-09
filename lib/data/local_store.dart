@@ -105,6 +105,14 @@ class LocalStore {
   /// Local edit: marks dirty and bumps updatedAt (unless [fromServer]).
   Future<void> saveNotebook(Notebook nb, {bool fromServer = false}) async {
     if (!fromServer) nb.touch();
+    if (fromServer) {
+      // The server does not store favourites, trash, sort order or default paper.
+      final r = await db.query('notebooks', columns: ['json'], where: 'id = ?', whereArgs: [nb.id]);
+      if (r.isNotEmpty) {
+        final local = Notebook.fromJson((jsonDecode(r.first['json'] as String) as Map).cast<String, dynamic>());
+        nb = Notebook.withLocalFields(nb, local);
+      }
+    }
     await db.insert('notebooks', {
       'id': nb.id,
       'json': jsonEncode(nb.toJson()),
@@ -254,7 +262,7 @@ class LocalStore {
   /// After a successful PUT: store the new rev and clear dirty, unless the
   /// row changed again meanwhile ([expectedUpdatedAt] differs).
   Future<void> markSynced(String table, String id, int rev, {String? expectedUpdatedAt}) async {
-    final r = await db.query(table, columns: ['updated_at', 'json'], where: 'id = ?', whereArgs: [id]);
+    final r = await db.query(table, columns: ['updated_at', if (table == 'notebooks') 'json'], where: 'id = ?', whereArgs: [id]);
     if (r.isEmpty) return;
     final stillSame = expectedUpdatedAt == null || r.first['updated_at'] == expectedUpdatedAt;
     final values = <String, Object?>{'rev': rev, if (stillSame) 'dirty': 0};
@@ -265,15 +273,12 @@ class LocalStore {
     }
     await db.update(table, values, where: 'id = ?', whereArgs: [id]);
     if (table == 'pages') {
-      final cached = _pageCache[id];
-      if (cached != null) {
-        cached.rev = rev;
-      } else {
-        final f = _pageFile(id);
-        if (await f.exists()) {
-          final page = InkPage.decode(await f.readAsBytes())..rev = rev;
-          await f.writeAsBytes(page.encode(), flush: true);
-        }
+      // Keep the cached copy and the blob in step (the cache may be evicted).
+      _pageCache[id]?.rev = rev;
+      final f = _pageFile(id);
+      if (await f.exists()) {
+        final page = InkPage.decode(await f.readAsBytes())..rev = rev;
+        await f.writeAsBytes(page.encode(), flush: true);
       }
     }
   }

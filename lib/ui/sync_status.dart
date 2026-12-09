@@ -118,6 +118,8 @@ class _SyncSheetState extends State<_SyncSheet> {
                 if (sv.account.session?.email != null) _row(context, Icons.person_outline_rounded, sv.account.session!.email!),
                 _row(context, Icons.schedule_rounded, s.tr('last_sync', {'when': agoText(s, sv.sync.lastSync)})),
                 if (_pending != null) _row(context, Icons.upload_rounded, s.tr('pending_changes', {'count': _pending!})),
+                if (sv.sync.rejectedAssets.isNotEmpty)
+                  _row(context, Icons.report_gmailerrorred_rounded, s.tr('assets_rejected', {'count': sv.sync.rejectedAssets.length}), error: true),
                 if (sv.sync.conflictCopies > 0) _row(context, Icons.call_split_rounded, s.tr('conflict_copies', {'count': sv.sync.conflictCopies})),
                 if (st == SyncStatus.error && sv.sync.lastError != null) _row(context, Icons.error_outline_rounded, sv.sync.lastError!, error: true),
                 if (st == SyncStatus.offline) _row(context, Icons.wifi_off_rounded, s.tr('sync_offline_msg')),

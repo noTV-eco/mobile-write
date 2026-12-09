@@ -49,7 +49,8 @@ Notebook mergeNotebook(Notebook local, Notebook server, {Set<String> removedPage
     'rev': server.rev,
     'createdAt': _cmpTime(local.createdAt, server.createdAt) <= 0 ? local.createdAt : server.createdAt,
   });
-  return merged;
+  // Device-local fields (favourite, trash, sort order) never come from the server.
+  return Notebook.withLocalFields(merged, local);
 }
 
 enum PageOutcome { takeServer, keepLocal, conflictCopy }
