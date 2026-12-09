@@ -291,7 +291,7 @@ class PageScene {
   }
 
   /// Paints everything in [clip] (page units) with the canvas already in page space.
-  void paintRegion(Canvas canvas, Rect clip, ImageSource images, {double pxPerUnit = 2, bool revealTape = false}) {
+  void paintRegion(Canvas canvas, Rect clip, ImageSource images, {double pxPerUnit = 2, bool revealTape = false, bool includeStrokes = true}) {
     final h = height;
     paintPaper(canvas, page.paper, h, clip);
     final bg = page.background;
@@ -307,7 +307,7 @@ class PageScene {
         );
       }
     }
-    for (final s in strokesIn(clip)) {
+    for (final s in includeStrokes ? strokesIn(clip) : const <InkStroke>[]) {
       if (lifted.isNotEmpty && lifted.contains(s.id)) continue;
       paintStroke(canvas, s);
     }
