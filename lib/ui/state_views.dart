@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../sync/notes_api.dart';
 import '../theme.dart';
+import 'paper.dart';
 
 /// Maps an exception to a friendly, translated message (never raw exception text).
 String friendlyError(AppStrings s, Object error) {
@@ -19,7 +20,8 @@ String friendlyError(AppStrings s, Object error) {
 
 void tapHaptic() => HapticFeedback.selectionClick();
 
-/// Centered icon + title + message + optional action. Used for empty and error states.
+/// Centered paper illustration + serif title + message + optional action.
+/// Used for empty and error states.
 class StatusView extends StatelessWidget {
   const StatusView({
     super.key,
@@ -30,6 +32,7 @@ class StatusView extends StatelessWidget {
     this.actionIcon,
     this.onAction,
     this.compact = false,
+    this.error = false,
   });
 
   factory StatusView.error({Key? key, required AppStrings strings, String? message, VoidCallback? onRetry}) => StatusView(
@@ -40,6 +43,7 @@ class StatusView extends StatelessWidget {
     actionLabel: onRetry == null ? null : strings.tr('retry'),
     actionIcon: Icons.refresh_rounded,
     onAction: onRetry,
+    error: true,
   );
 
   final IconData icon;
@@ -50,6 +54,9 @@ class StatusView extends StatelessWidget {
   final VoidCallback? onAction;
   final bool compact;
 
+  /// Tints the illustration with the error colour.
+  final bool error;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -57,21 +64,24 @@ class StatusView extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: compact ? 56 : 76,
-          height: compact ? 56 : 76,
-          decoration: BoxDecoration(color: cs.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-          child: Icon(icon, size: compact ? 28 : 38, color: cs.primary),
+        PaperIllustration(icon: icon, color: error ? cs.error : null, size: compact ? 0.75 : 1),
+        SizedBox(height: compact ? Space.lg : Space.xl),
+        Semantics(
+          header: true,
+          child: Text(title, textAlign: TextAlign.center, style: compact ? theme.textTheme.titleLarge : theme.textTheme.headlineSmall),
         ),
-        const SizedBox(height: Space.lg),
-        Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
         if (message != null && message!.isNotEmpty) ...[
-          const SizedBox(height: Space.xs),
+          const SizedBox(height: Space.sm),
           Text(message!, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         ],
         if (actionLabel != null && onAction != null) ...[
-          const SizedBox(height: Space.lg),
-          FilledButton.tonalIcon(onPressed: onAction, icon: Icon(actionIcon ?? Icons.arrow_forward_rounded), label: Text(actionLabel!)),
+          const SizedBox(height: Space.xl),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+            onPressed: onAction,
+            icon: Icon(actionIcon ?? Icons.arrow_forward_rounded),
+            label: Text(actionLabel!),
+          ),
         ],
       ],
     );
@@ -86,7 +96,7 @@ class StatusView extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(Space.xl),
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: content),
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: Entrance(index: 0, child: content)),
             ),
           ),
         ),
@@ -95,48 +105,39 @@ class StatusView extends StatelessWidget {
   }
 }
 
-/// Pulsing placeholder used while content loads.
-class SkeletonPulse extends StatefulWidget {
-  const SkeletonPulse({super.key, required this.child});
-  final Widget child;
-  @override
-  State<SkeletonPulse> createState() => _SkeletonPulseState();
-}
-
-class _SkeletonPulseState extends State<SkeletonPulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) return widget.child;
-    return FadeTransition(opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)), child: widget.child);
-  }
-}
-
+/// Notebook-shaped placeholders with a moving sheen while the library loads.
 class SkeletonGrid extends StatelessWidget {
   const SkeletonGrid({super.key, this.count = 6});
   final int count;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final block = cs.onSurface.withValues(alpha: 0.07);
     return ExcludeSemantics(
-      child: SkeletonPulse(
+      child: Shimmer(
         child: GridView.builder(
-          padding: const EdgeInsets.all(Space.lg),
+          padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg, Space.lg, Space.lg),
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, childAspectRatio: 0.66, crossAxisSpacing: Space.lg, mainAxisSpacing: Space.lg),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 190, childAspectRatio: 0.66, crossAxisSpacing: Space.lg, mainAxisSpacing: Space.xl),
           itemCount: count,
           itemBuilder: (_, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Container(decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(Radii.md)))),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: block,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(3),
+                      bottomLeft: Radius.circular(3),
+                      topRight: Radius.circular(Radii.md),
+                      bottomRight: Radius.circular(Radii.md),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: Space.sm),
-              Container(height: 12, width: 100, color: cs.onSurface.withValues(alpha: 0.08)),
+              Container(height: 10, width: 90, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(5))),
             ],
           ),
         ),
