@@ -34,8 +34,8 @@ void main() {
       screen(tester, size, textScale: scale);
       await tester.runAsync(() => createSampleNotebook(sv.library, const AppStrings('en')));
       await boot(tester);
-      expect(find.text('Welcome to noemt Write'), findsWidgets);
-      final title = find.text('Welcome to noemt Write').first;
+      expect(find.text('Getting started'), findsWidgets);
+      final title = find.text('Getting started').first;
       await tester.ensureVisible(title);
       await tester.pump();
       await tester.tap(title);

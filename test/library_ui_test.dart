@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noemt_write/app_services.dart';
+import 'package:noemt_write/data/library.dart';
 import 'package:noemt_write/data/settings.dart';
 import 'package:noemt_write/main.dart';
 import 'package:noemt_write/theme.dart';
@@ -10,40 +11,52 @@ import 'support/test_services.dart';
 import 'support/widget_helpers.dart';
 
 void main() {
-  test('subject colours are stable per name', () {
-    expect(subjectColor('Mathematics'), subjectColor('Mathematics'));
-    final colors = {for (final n in ['Math', 'Bio', 'Physics', 'History', 'Art', 'Music']) subjectColor(n)};
-    expect(colors.length, greaterThan(2));
+  test('round-1 cover colours show as cloth, other colours pass through', () {
+    expect(coverColorOf('#3157C8'), const Color(0xFF24427A));
+    expect(coverColorOf('#3157c8'), const Color(0xFF24427A));
+    expect(coverColorOf('#24427A'), const Color(0xFF24427A));
+    expect(coverColorOf(null), const Color(0xFF5F6B78));
+    for (final c in coverColors) {
+      expect(coverColorOf(c).toARGB32() & 0xFFFFFF, int.parse(c.substring(1), radix: 16));
+    }
   });
 
-  test('every theme carries the paper palette', () {
+  test('themes use the system font at normal weights and keep the palette', () {
     for (final t in [NoemtTheme.light(), NoemtTheme.dark(), NoemtTheme.paper()]) {
       expect(t.extension<WritePalette>(), isNotNull);
-      expect(t.textTheme.headlineSmall?.fontFamily, serifFamily);
+      final styles = [t.textTheme.headlineMedium, t.textTheme.titleLarge, t.textTheme.titleMedium, t.textTheme.bodyLarge, t.textTheme.labelLarge];
+      for (final st in styles) {
+        expect(st!.fontFamily, anyOf(isNull, 'Roboto'));
+        expect(st.fontWeight!.value, lessThanOrEqualTo(600));
+        expect(st.letterSpacing ?? 0, inInclusiveRange(-0.2, 0.2));
+      }
     }
-    expect(NoemtTheme.paper().extension<WritePalette>()!.paperDefault, '#FBF6EA');
+    // The dark ground is a neutral grey, not a tinted near-black.
+    final g = NoemtTheme.dark().scaffoldBackgroundColor;
+    expect((g.r - g.b).abs(), lessThan(0.02));
+    expect(NoemtTheme.paper().extension<WritePalette>()!.paperDefault, '#F6F6F4');
   });
 
-  for (final (w, h) in [(60.0, 84.0), (90.0, 124.0), (170.0, 240.0)]) {
-    testWidgets('a notebook cover label fits at ${w.round()}dp and 2x text', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(MaterialApp(
-        theme: NoemtTheme.light(),
-        home: Center(
-          child: SizedBox(
-            width: w,
-            height: h,
-            child: const NotebookCover(color: Color(0xFF3157C8), title: 'Linear algebra lecture notes and exercises', favorite: true),
+  for (final (w, h) in [(34.0, 46.0), (90.0, 124.0), (170.0, 240.0)]) {
+    testWidgets('a favourite notebook cover renders at ${w.round()}dp', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NoemtTheme.light(),
+          home: Center(
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: NotebookCover(color: coverColorOf('#24427A'), favorite: true, compact: w < 60),
+            ),
           ),
         ),
-      ));
+      );
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Linear'), findsOneWidget);
+      expect(find.byType(RibbonMark), findsOneWidget);
     });
   }
 
-  testWidgets('index tabs switch the library filter and report selection', (tester) async {
+  testWidgets('section tabs switch the library filter and report selection', (tester) async {
     final AppServices sv = (await tester.runAsync(() => testServices(settings: Settings.memory()..onboardingDone = true)))!;
     screen(tester, const Size(390, 844));
     await tester.runAsync(() async {
@@ -55,15 +68,15 @@ void main() {
     await tester.pumpWidget(WriteApp(loader: () async => sv));
     await settle(tester);
     expect(find.text('Plain'), findsOneWidget);
-    await tester.tap(find.widgetWithText(IndexTab, 'Favourites'));
+    await tester.tap(find.widgetWithText(SectionTab, 'Favourites'));
     await settle(tester, rounds: 6);
     expect(find.text('Plain'), findsNothing);
     expect(find.text('Starred'), findsOneWidget);
-    final tab = tester.widget<IndexTab>(find.widgetWithText(IndexTab, 'Favourites'));
+    final tab = tester.widget<SectionTab>(find.widgetWithText(SectionTab, 'Favourites'));
     expect(tab.selected, isTrue);
-    await tester.ensureVisible(find.widgetWithText(IndexTab, 'Trash'));
+    await tester.ensureVisible(find.widgetWithText(SectionTab, 'Trash'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(IndexTab, 'Trash'));
+    await tester.tap(find.widgetWithText(SectionTab, 'Trash'));
     await settle(tester, rounds: 6);
     expect(find.text('Trash is empty'), findsOneWidget);
   });

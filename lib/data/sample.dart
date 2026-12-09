@@ -32,7 +32,7 @@ InkStroke _stroke(String tool, String color, double width, List<InkPoint> pts, i
 
 /// Creates the sample notebook in the user's language and returns it.
 Future<Notebook> createSampleNotebook(Library library, AppStrings s) async {
-  final nb = await library.createNotebook(title: s.tr('sample_title'), template: 'lined', cover: '#3157C8');
+  final nb = await library.createNotebook(title: s.tr('sample_title'), template: 'lined', cover: '#24427A');
   final store = library.store;
   final page = (await store.loadPage(nb.pageOrder.first))!;
   final ts = DateTime.now().millisecondsSinceEpoch;

@@ -19,7 +19,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(WriteApp(loader: () async => sv));
     await settle(tester);
-    expect(find.text('Write like on paper'), findsOneWidget);
+    expect(find.text('Notebooks and PDFs'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await settle(tester);
     await tester.tap(find.text('Next'));
@@ -27,7 +27,7 @@ void main() {
     await tester.tap(find.text('Get started'));
     await settle(tester, rounds: 20);
     expect(sv.settings.onboardingDone, isTrue);
-    expect(find.text('Welcome to noemt Write'), findsWidgets);
+    expect(find.text('Getting started'), findsWidgets);
     final nbs = await tester.runAsync(() => sv.store.notebooks());
     expect(nbs, hasLength(1));
   });
