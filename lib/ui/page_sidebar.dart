@@ -26,7 +26,7 @@ class PageSidebar extends StatelessWidget {
         return Container(
           width: width,
           decoration: BoxDecoration(
-            color: cs.surface,
+            color: cs.surfaceContainerLowest,
             border: Border(right: BorderSide(color: cs.outlineVariant)),
           ),
           child: Column(
@@ -37,10 +37,10 @@ class PageSidebar extends StatelessWidget {
                   Expanded(
                     child: Text(
                       s.tr('pages_count', {'count': ids.length}),
-                      style: NoemtTheme.serif(Theme.of(context).textTheme.titleMedium).copyWith(fontSize: 17),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
-                  IconButton.filledTonal(
+                  IconButton(
                     tooltip: s.tr('add_page'),
                     icon: const Icon(Icons.add_rounded),
                     onPressed: () => onAction(controller.activePageId ?? ids.last, PageAction.addAfter),
@@ -69,7 +69,7 @@ class PageSidebar extends StatelessWidget {
                           label: s.tr('page_n', {'page': i + 1}),
                           child: InkWell(
                             onTap: () => onJump(id),
-                            borderRadius: BorderRadius.circular(Radii.xs),
+                            borderRadius: BorderRadius.circular(4),
                             child: Column(
                               children: [
                                 AspectRatio(
@@ -77,9 +77,8 @@ class PageSidebar extends StatelessWidget {
                                   child: AnimatedContainer(
                                     duration: Motion.fast,
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(Radii.xs),
-                                      border: Border.all(color: active ? cs.primary : cs.outlineVariant.withValues(alpha: 0.6), width: active ? 2.5 : 1),
-                                      boxShadow: context.palette.lift(active ? 0.8 : 0.4),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: active ? cs.primary : cs.outlineVariant, width: active ? 2 : 1),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: PageThumbnail(pageId: id, width: width, version: m?.updatedAt ?? '', fit: BoxFit.cover),
@@ -95,7 +94,7 @@ class PageSidebar extends StatelessWidget {
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                           decoration: BoxDecoration(
                                             color: active ? cs.primary : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(Radii.sm),
+                                            borderRadius: BorderRadius.circular(Radii.pill),
                                           ),
                                           child: Text(
                                             '${i + 1}',

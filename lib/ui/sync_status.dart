@@ -8,7 +8,6 @@ import '../l10n/l10n.dart';
 import '../sync/sync_engine.dart';
 import '../theme.dart';
 import 'login_screen.dart';
-import 'paper.dart';
 
 IconData syncIcon(SyncStatus s) => switch (s) {
   SyncStatus.disabled => Icons.cloud_off_outlined,
@@ -99,25 +98,25 @@ class _SyncSheetState extends State<_SyncSheet> {
             padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.xl),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                IconTile(
-                  icon: syncIcon(st),
-                  size: 48,
+                Icon(
+                  syncIcon(st),
+                  size: 28,
                   color: switch (st) {
                     SyncStatus.error => Theme.of(context).colorScheme.error,
                     SyncStatus.idle => NoemtTheme.success,
                     SyncStatus.offline || SyncStatus.disabled || SyncStatus.signedOut => Theme.of(context).colorScheme.outline,
-                    _ => null,
+                    _ => Theme.of(context).colorScheme.primary,
                   },
                 ),
                 const SizedBox(width: Space.md),
-                Expanded(child: Semantics(header: true, child: Text(syncLabel(s, st), style: tt.headlineSmall))),
+                Expanded(child: Semantics(header: true, child: Text(syncLabel(s, st), style: tt.titleLarge))),
               ]),
               const SizedBox(height: Space.md),
               if (!signedIn) ...[
                 Text(s.tr('sync_signed_out_msg'), style: tt.bodyMedium),
                 const SizedBox(height: Space.lg),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                   icon: const Icon(Icons.login_rounded),
                   label: Text(s.tr('sign_in')),
                   onPressed: () {
@@ -139,7 +138,7 @@ class _SyncSheetState extends State<_SyncSheet> {
                 Row(children: [
                   Expanded(
                     child: FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       icon: const Icon(Icons.sync_rounded),
                       label: Text(s.tr('sync_now')),
                       onPressed: st == SyncStatus.syncing

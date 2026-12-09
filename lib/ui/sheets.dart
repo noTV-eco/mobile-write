@@ -17,7 +17,7 @@ class NewNotebookResult {
 }
 
 Widget _sectionTitle(BuildContext context, String text) =>
-    SectionLabel(text, padding: const EdgeInsets.fromLTRB(0, Space.xl, 0, Space.sm));
+    SectionHeading(text, padding: const EdgeInsets.fromLTRB(0, Space.xl, 0, Space.sm));
 
 class ColorDots extends StatelessWidget {
   const ColorDots({super.key, required this.colors, required this.selected, required this.onSelect, this.labelKey = 'color'});
@@ -105,11 +105,9 @@ class TemplatePicker extends StatelessWidget {
                         width: 68,
                         height: 96,
                         margin: const EdgeInsets.only(top: 4),
-                        transform: Matrix4.translationValues(0, t == selected ? -4 : 0, 0),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Radii.xs),
-                          border: Border.all(color: t == selected ? cs.primary : cs.outlineVariant, width: t == selected ? 2.5 : 1),
-                          boxShadow: t == selected ? context.palette.lift(0.8) : null,
+                          borderRadius: BorderRadius.circular(Radii.sm - 2),
+                          border: Border.all(color: t == selected ? cs.primary : cs.outlineVariant, width: t == selected ? 2 : 1),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: TemplatePreview(template: t, color: paperColor),
@@ -214,16 +212,12 @@ class _NewNotebookSheetState extends State<_NewNotebookSheet> {
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               // Live preview of the notebook being created.
               SizedBox(
-                width: 86,
-                height: 118,
-                child: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _title,
-                  builder: (context, v, _) => TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: parseHexColor(cover)),
-                    duration: Motion.medium,
-                    builder: (context, color, _) =>
-                        NotebookCover(color: color ?? parseHexColor(cover), title: v.text.trim().isEmpty ? s.tr('untitled') : v.text.trim()),
-                  ),
+                width: 64,
+                height: 86,
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: coverColorOf(cover)),
+                  duration: Motion.medium,
+                  builder: (context, color, _) => NotebookCover(color: color ?? coverColorOf(cover)),
                 ),
               ),
               const SizedBox(width: Space.lg),
@@ -258,7 +252,7 @@ class _NewNotebookSheetState extends State<_NewNotebookSheet> {
             SizePicker(selected: size, onSelect: (v) => setState(() => size = v)),
             const SizedBox(height: Space.xl),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: _create,
               icon: const Icon(Icons.add_rounded),
               label: Text(s.tr('create')),
@@ -323,7 +317,7 @@ class _PaperSheetState extends State<_PaperSheet> {
           ),
           const SizedBox(height: Space.md),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: () => Navigator.pop(
               context,
               PaperChoice(

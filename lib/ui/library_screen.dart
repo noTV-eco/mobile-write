@@ -188,8 +188,8 @@ class LibraryScreenState extends State<LibraryScreen> {
           shrinkWrap: true,
           children: [
             SheetTitle(s.tr('move_to_subject')),
-            SheetAction(icon: Icons.layers_clear_outlined, color: Theme.of(ctx).colorScheme.outline, title: s.tr('no_subject'), onTap: () => Navigator.pop(ctx, '')),
-            for (final sub in _subjects) SheetAction(icon: Icons.folder_outlined, color: subjectColor(sub), title: sub, onTap: () => Navigator.pop(ctx, sub)),
+            SheetAction(icon: Icons.layers_clear_outlined, title: s.tr('no_subject'), onTap: () => Navigator.pop(ctx, '')),
+            for (final sub in _subjects) SheetAction(icon: Icons.folder_outlined, title: sub, onTap: () => Navigator.pop(ctx, sub)),
             SheetAction(icon: Icons.create_new_folder_outlined, title: s.tr('new_subject'), onTap: () => Navigator.pop(ctx, '\u0000new')),
             const SizedBox(height: Space.md),
           ],
@@ -301,7 +301,7 @@ class LibraryScreenState extends State<LibraryScreen> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SheetTitle(sub),
-          SheetAction(icon: Icons.edit_outlined, color: subjectColor(sub), title: s.tr('rename'), onTap: () => Navigator.pop(ctx, 'rename')),
+          SheetAction(icon: Icons.edit_outlined, title: s.tr('rename'), onTap: () => Navigator.pop(ctx, 'rename')),
           SheetAction(icon: Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error, title: s.tr('delete_subject'), onTap: () => Navigator.pop(ctx, 'delete')),
           const SizedBox(height: Space.md),
         ]),
@@ -325,27 +325,13 @@ class LibraryScreenState extends State<LibraryScreen> {
   }
 
   // ------------------------------------------------------------------- UI
-  /// When the current view (filter, layout, search) first appeared; cards
-  /// only play their entrance in the first moments after that.
-  DateTime _viewSince = DateTime.now();
-  String? _viewKey;
-
-  String get _currentViewKey =>
-      '${_filter.name}|$_subject|${sv.settings.libraryGrid}|${_all == null}|${_error != null}|${_results != null}';
-
-  bool get _animateEntrance => DateTime.now().difference(_viewSince) < const Duration(milliseconds: 600);
+  String get _viewKey => '${_filter.name}|$_subject|${sv.settings.libraryGrid}|${_all == null}|${_error != null}|${_results != null}';
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final cs = Theme.of(context).colorScheme;
     final selecting = _selected.isNotEmpty;
     final trash = _filter == LibraryFilter.trash;
-    final key = _currentViewKey;
-    if (key != _viewKey) {
-      _viewKey = key;
-      _viewSince = DateTime.now();
-    }
     return PopScope(
       canPop: !selecting && !_searching,
       onPopInvokedWithResult: (didPop, _) {
@@ -361,27 +347,15 @@ class LibraryScreenState extends State<LibraryScreen> {
       },
       child: Scaffold(
         appBar: selecting ? _selectionBar(s, trash) : null,
-        floatingActionButton: trash || selecting
-            ? null
-            : FloatingActionButton.extended(
-                heroTag: 'new-notebook',
-                onPressed: _showCreateMenu,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(s.tr('new')),
-              ),
         body: Column(
           children: [
-            if (!selecting) SafeArea(bottom: false, child: _header(s, trash)) else const SizedBox(height: Space.sm),
+            if (!selecting) SafeArea(bottom: false, child: _header(s, trash)) else const SizedBox(height: Space.xs),
             _filters(s),
+            const Divider(),
             Expanded(
-              child: Material(
-                color: cs.surface,
-                child: AnimatedSwitcher(
-                  duration: Motion.medium,
-                  switchInCurve: Motion.curve,
-                  switchOutCurve: Curves.easeIn,
-                  child: KeyedSubtree(key: ValueKey(key), child: _body(s)),
-                ),
+              child: AnimatedSwitcher(
+                duration: Motion.fast,
+                child: KeyedSubtree(key: ValueKey(_viewKey), child: _body(s)),
               ),
             ),
           ],
@@ -392,23 +366,30 @@ class LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _showCreateMenu() async {
     final s = context.s;
-    final cs = Theme.of(context).colorScheme;
     final v = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SheetTitle(s.tr('create')),
-          SheetAction(icon: Icons.menu_book_rounded, title: s.tr('new_notebook'), subtitle: s.tr('new_notebook_hint'), onTap: () => Navigator.pop(ctx, 'nb')),
-          SheetAction(
-            icon: Icons.picture_as_pdf_outlined,
-            color: cs.error,
-            title: s.tr('import_pdf'),
-            subtitle: s.tr('import_pdf_hint'),
-            onTap: () => Navigator.pop(ctx, 'pdf'),
-          ),
-          SheetAction(icon: Icons.create_new_folder_outlined, color: cs.secondary, title: s.tr('new_subject'), onTap: () => Navigator.pop(ctx, 'subject')),
-          const SizedBox(height: Space.md),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTitle(s.tr('create')),
+            SheetAction(
+              icon: Icons.menu_book_outlined,
+              title: s.tr('new_notebook'),
+              subtitle: s.tr('new_notebook_hint'),
+              onTap: () => Navigator.pop(ctx, 'nb'),
+            ),
+            SheetAction(
+              icon: Icons.picture_as_pdf_outlined,
+              title: s.tr('import_pdf'),
+              subtitle: s.tr('import_pdf_hint'),
+              onTap: () => Navigator.pop(ctx, 'pdf'),
+            ),
+            SheetAction(icon: Icons.create_new_folder_outlined, title: s.tr('new_subject'), onTap: () => Navigator.pop(ctx, 'subject')),
+            const SizedBox(height: Space.md),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
@@ -442,116 +423,127 @@ class LibraryScreenState extends State<LibraryScreen> {
     final compact = MediaQuery.sizeOf(context).height < 520;
     if (_searching) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(Space.xs, Space.sm, Space.sm, Space.md),
-        child: Row(children: [
-          IconButton(tooltip: s.tr('close_search'), icon: const Icon(Icons.arrow_back_rounded), onPressed: _closeSearch),
-          Expanded(
-            child: TextField(
-              controller: _search,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              style: theme.textTheme.bodyLarge,
-              decoration: InputDecoration(
-                hintText: s.tr('search_hint'),
-                prefixIcon: const Icon(Icons.search_rounded),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.md), borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.md), borderSide: BorderSide.none),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.md), borderSide: BorderSide(color: cs.primary, width: 1.5)),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: s.tr('clear'),
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _search.clear();
-                          _runSearch('');
-                          setState(() {});
-                        },
-                      ),
+        padding: const EdgeInsets.fromLTRB(Space.xs, Space.sm, Space.lg, Space.sm),
+        child: Row(
+          children: [
+            IconButton(tooltip: s.tr('close_search'), icon: const Icon(Icons.arrow_back_rounded), onPressed: _closeSearch),
+            Expanded(
+              child: TextField(
+                controller: _search,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                style: theme.textTheme.bodyLarge,
+                decoration: InputDecoration(
+                  hintText: s.tr('search_hint'),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: s.tr('clear'),
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _search.clear();
+                            _runSearch('');
+                            setState(() {});
+                          },
+                        ),
+                ),
+                onChanged: (v) {
+                  _runSearch(v);
+                  setState(() {});
+                },
               ),
-              onChanged: (v) {
-                _runSearch(v);
-                setState(() {});
-              },
             ),
-          ),
-        ]),
+          ],
+        ),
       );
     }
     final hasTrash = (_all ?? const <Notebook>[]).any((n) => n.trashed);
-    final title = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!compact)
-          Text(s.tr('title').toUpperCase(), style: theme.textTheme.labelSmall?.copyWith(color: cs.primary, letterSpacing: 2.2)),
-        Semantics(
-          header: true,
-          child: Text(
-            trash ? s.tr('trash') : s.tr('library_title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: compact ? theme.textTheme.headlineSmall : theme.textTheme.headlineMedium,
-          ),
-        ),
-      ],
-    );
     return Padding(
-      padding: EdgeInsets.fromLTRB(Space.xl, compact ? Space.xs : Space.md, Space.sm, compact ? Space.xs : Space.md),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: title),
-          if (!trash && compact) IconButton(tooltip: s.tr('search'), icon: const Icon(Icons.search_rounded), onPressed: () => setState(() => _searching = true)),
-          const SyncStatusButton(),
-          if (trash && hasTrash)
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: cs.error),
-              onPressed: _emptyTrash,
-              child: Text(s.tr('empty_trash')),
-            )
-          else if (!trash)
-            _overflowMenu(s),
-        ]),
-        if (!trash && !compact) ...[
-          const SizedBox(height: Space.md),
-          Padding(
-            padding: const EdgeInsets.only(right: Space.md),
-            child: Semantics(
-              button: true,
-              label: s.tr('search'),
-              excludeSemantics: true,
-              child: Material(
-                color: cs.surfaceContainer,
-                borderRadius: BorderRadius.circular(Radii.md),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => setState(() => _searching = true),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: NoemtTheme.minTap),
-                    child: Row(children: [
-                      const SizedBox(width: Space.md + 2),
-                      Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                          child: Text(
-                            s.tr('search_hint'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+      padding: EdgeInsets.fromLTRB(Space.lg + 4, compact ? Space.xs : Space.md, Space.md, compact ? Space.xs : Space.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      trash ? s.tr('trash') : s.tr('library_title'),
+                      maxLines: 1,
+                      style: compact ? theme.textTheme.titleLarge : theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
+              ),
+              if (!trash && compact)
+                IconButton(tooltip: s.tr('search'), icon: const Icon(Icons.search_rounded), onPressed: () => setState(() => _searching = true)),
+              const SyncStatusButton(),
+              if (trash && hasTrash)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: cs.error),
+                  onPressed: _emptyTrash,
+                  child: Text(s.tr('empty_trash')),
+                )
+              else if (!trash) ...[
+                _overflowMenu(s),
+                const SizedBox(width: Space.xs),
+                FilledButton.icon(
+                  onPressed: _showCreateMenu,
+                  style: FilledButton.styleFrom(padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.lg, 0), minimumSize: const Size(48, 40)),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(s.tr('new')),
+                ),
+              ],
+            ],
+          ),
+          if (!trash && !compact) ...[
+            const SizedBox(height: Space.md),
+            Padding(
+              padding: const EdgeInsets.only(right: Space.xs),
+              child: Semantics(
+                button: true,
+                label: s.tr('search'),
+                excludeSemantics: true,
+                child: Material(
+                  color: cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => setState(() => _searching = true),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: Space.md),
+                          Icon(Icons.search_rounded, color: cs.onSurfaceVariant, size: 20),
+                          const SizedBox(width: Space.sm + 2),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                              child: Text(
+                                s.tr('search_hint'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: Space.md),
+                        ],
                       ),
-                      const SizedBox(width: Space.md),
-                    ]),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 
@@ -633,8 +625,6 @@ class LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget _filters(AppStrings s) {
-    final cs = Theme.of(context).colorScheme;
-    final pal = context.palette;
     void pick(LibraryFilter f, [String? sub]) {
       tapHaptic();
       setState(() {
@@ -645,40 +635,22 @@ class LibraryScreenState extends State<LibraryScreen> {
     }
 
     final tabs = <Widget>[
-      IndexTab(
-        label: s.tr('all_notes'),
-        icon: Icons.auto_stories_outlined,
-        selected: _filter == LibraryFilter.all,
-        onTap: () => pick(LibraryFilter.all),
-      ),
-      IndexTab(
-        label: s.tr('favourites'),
-        icon: Icons.bookmark_border_rounded,
-        color: pal.ochre,
-        selected: _filter == LibraryFilter.favourites,
-        onTap: () => pick(LibraryFilter.favourites),
-      ),
+      SectionTab(label: s.tr('all_notes'), selected: _filter == LibraryFilter.all, onTap: () => pick(LibraryFilter.all)),
+      SectionTab(label: s.tr('favourites'), selected: _filter == LibraryFilter.favourites, onTap: () => pick(LibraryFilter.favourites)),
       for (final sub in _subjects)
-        IndexTab(
+        SectionTab(
           label: sub,
-          color: subjectColor(sub),
           selected: _filter == LibraryFilter.subject && _subject == sub,
           onTap: () => pick(LibraryFilter.subject, sub),
           onLongPress: () => _manageSubject(sub),
         ),
-      IndexTab(
-        label: s.tr('trash'),
-        icon: Icons.delete_outline_rounded,
-        color: cs.outline,
-        selected: _filter == LibraryFilter.trash,
-        onTap: () => pick(LibraryFilter.trash),
-      ),
+      SectionTab(label: s.tr('trash'), selected: _filter == LibraryFilter.trash, onTap: () => pick(LibraryFilter.trash)),
     ];
     return SizedBox(
       height: NoemtTheme.minTap + 4,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(left: Space.md, right: Space.lg, top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
         children: tabs,
       ),
     );
@@ -696,7 +668,7 @@ class LibraryScreenState extends State<LibraryScreen> {
         LibraryFilter.trash => StatusView(icon: Icons.delete_outline_rounded, title: s.tr('trash_empty'), message: s.tr('trash_empty_hint')),
         LibraryFilter.favourites => StatusView(icon: Icons.bookmark_border_rounded, title: s.tr('no_favourites'), message: s.tr('no_favourites_hint')),
         _ => StatusView(
-          icon: Icons.edit_note_rounded,
+          icon: Icons.edit_outlined,
           title: s.tr('empty_library'),
           message: s.tr('empty_library_hint'),
           actionLabel: s.tr('new_notebook'),
@@ -707,68 +679,58 @@ class LibraryScreenState extends State<LibraryScreen> {
     }
     final refresh = sv.account.signedIn ? () => sv.sync.syncNow() : () async {};
     final manual = sv.settings.librarySort == 'manual' && _results == null && _filter != LibraryFilter.trash;
-    final animate = _animateEntrance;
-    Widget enter(int i, Widget child) => animate && i < 12 ? Entrance(index: i, child: child) : child;
     if (!sv.settings.libraryGrid) {
       if (manual && _selected.isEmpty) {
         return RefreshIndicator(
           onRefresh: refresh,
           child: ReorderableListView.builder(
-            padding: const EdgeInsets.fromLTRB(Space.sm, Space.sm, Space.sm, 112),
+            padding: const EdgeInsets.fromLTRB(0, Space.sm, 0, Space.xxl),
             itemCount: list.length,
-            proxyDecorator: (child, _, _) => Material(
-              color: Theme.of(context).colorScheme.surface,
-              elevation: 0,
-              borderRadius: BorderRadius.circular(Radii.md),
-              child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.md), boxShadow: context.palette.lift(1.2)),
-                child: child,
-              ),
-            ),
+            proxyDecorator: (child, _, _) => Material(color: Theme.of(context).colorScheme.surfaceContainerLowest, elevation: 2, child: child),
             onReorderItem: (from, to) async {
               final order = List.of(list);
               final item = order.removeAt(from);
               order.insert(to, item);
               await sv.library.reorder(order);
             },
-            itemBuilder: (_, i) => KeyedSubtree(key: ValueKey(list[i].id), child: enter(i, _listTile(list[i], s, reorderIndex: i))),
+            itemBuilder: (_, i) => KeyedSubtree(
+              key: ValueKey(list[i].id),
+              child: _listTile(list[i], s, reorderIndex: i),
+            ),
           ),
         );
       }
       return RefreshIndicator(
         onRefresh: refresh,
         child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(Space.sm, Space.sm, Space.sm, 112),
+          padding: const EdgeInsets.fromLTRB(0, Space.sm, 0, Space.xxl),
           itemCount: list.length,
-          itemBuilder: (_, i) => enter(i, _listTile(list[i], s)),
+          itemBuilder: (_, i) => _listTile(list[i], s),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: refresh,
       child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(Space.lg + 2, Space.xl, Space.lg, 112),
+        padding: const EdgeInsets.fromLTRB(Space.lg + 4, Space.xl, Space.lg + 4, Space.xxl),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           // Smaller covers when the screen is short (landscape phones).
-          maxCrossAxisExtent: MediaQuery.sizeOf(context).height < 520 ? 136 : 184,
-          childAspectRatio: 0.63,
+          maxCrossAxisExtent: MediaQuery.sizeOf(context).height < 520 ? 132 : (widget.embedded ? 220 : 172),
+          childAspectRatio: 0.58,
           crossAxisSpacing: Space.lg + 4,
-          mainAxisSpacing: Space.xl,
+          mainAxisSpacing: Space.lg,
         ),
         itemCount: list.length,
-        itemBuilder: (_, i) => enter(
-          i,
-          _NotebookCard(
-            nb: list[i],
-            snippet: _results?[list[i].id],
-            selected: _selected.contains(list[i].id),
-            active: widget.selectedId == list[i].id,
-            selecting: _selected.isNotEmpty,
-            hero: !widget.embedded,
-            onTap: () => _selected.isNotEmpty ? _toggleSelect(list[i]) : (list[i].trashed ? _toggleSelect(list[i]) : widget.onOpen(list[i])),
-            onLongPress: () => _toggleSelect(list[i]),
-            menu: _menuFor(list[i], s),
-          ),
+        itemBuilder: (_, i) => _NotebookCard(
+          nb: list[i],
+          snippet: _results?[list[i].id],
+          selected: _selected.contains(list[i].id),
+          active: widget.selectedId == list[i].id,
+          selecting: _selected.isNotEmpty,
+          hero: !widget.embedded,
+          onTap: () => _selected.isNotEmpty ? _toggleSelect(list[i]) : (list[i].trashed ? _toggleSelect(list[i]) : widget.onOpen(list[i])),
+          onLongPress: () => _toggleSelect(list[i]),
+          menu: _menuFor(list[i], s),
         ),
       ),
     );
@@ -779,56 +741,52 @@ class LibraryScreenState extends State<LibraryScreen> {
     final cs = theme.colorScheme;
     final selected = _selected.contains(nb.id);
     final snippet = _results?[nb.id];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: ListTile(
-        selected: selected || widget.selectedId == nb.id,
-        contentPadding: const EdgeInsets.fromLTRB(Space.md, Space.xs, Space.xs, Space.xs),
-        leading: SizedBox(
-          width: 42,
-          height: 56,
-          child: NotebookCover(color: coverColorOf(nb.cover), compact: true, favorite: nb.favorite),
-        ),
-        title: Text(
-          nb.title.isEmpty ? s.tr('untitled') : nb.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: NoemtTheme.serif(theme.textTheme.titleMedium).copyWith(fontSize: 17, color: cs.onSurface),
-        ),
-        subtitle: Text(
-          snippet != null && snippet != nb.title ? snippet : _subtitle(nb, s),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected)
-              Padding(padding: const EdgeInsets.all(Space.md), child: Icon(Icons.check_circle_rounded, color: cs.primary))
-            else
-              _menuFor(nb, s),
-            if (reorderIndex != null)
-              ReorderableDragStartListener(
-                index: reorderIndex,
-                child: Padding(padding: const EdgeInsets.all(12), child: Icon(Icons.drag_indicator_rounded, color: cs.onSurfaceVariant)),
-              ),
-          ],
-        ),
-        onTap: () => _selected.isNotEmpty || nb.trashed ? _toggleSelect(nb) : widget.onOpen(nb),
-        onLongPress: () => _toggleSelect(nb),
+    return ListTile(
+      selected: selected || widget.selectedId == nb.id,
+      contentPadding: const EdgeInsets.fromLTRB(Space.lg + 4, Space.xxs, Space.xs, Space.xxs),
+      leading: SizedBox(
+        width: 34,
+        height: 46,
+        child: NotebookCover(color: coverColorOf(nb.cover), compact: true, favorite: nb.favorite),
       ),
+      title: Text(
+        nb.title.isEmpty ? s.tr('untitled') : nb.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500, color: cs.onSurface),
+      ),
+      subtitle: Text(snippet != null && snippet != nb.title ? snippet : _subtitle(nb, s), maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (selected)
+            Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: Icon(Icons.check_circle_rounded, color: cs.primary),
+            )
+          else
+            _menuFor(nb, s),
+          if (reorderIndex != null)
+            ReorderableDragStartListener(
+              index: reorderIndex,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Icon(Icons.drag_handle_rounded, color: cs.onSurfaceVariant),
+              ),
+            ),
+        ],
+      ),
+      onTap: () => _selected.isNotEmpty || nb.trashed ? _toggleSelect(nb) : widget.onOpen(nb),
+      onLongPress: () => _toggleSelect(nb),
     );
   }
 
-  String _subtitle(Notebook nb, AppStrings s) {
-    final parts = <String>[
-      s.tr('pages_count', {'count': nb.pageOrder.length}),
-      _relative(nb.updatedAt, s),
-      if (nb.subject.isNotEmpty) nb.subject,
-      ...nb.tags.map((t) => '#$t'),
-    ];
-    return parts.join(' · ');
-  }
+  String _subtitle(Notebook nb, AppStrings s) => [
+    s.tr('pages_count', {'count': nb.pageOrder.length}),
+    _relative(nb.updatedAt, s),
+    if (nb.subject.isNotEmpty && _filter != LibraryFilter.subject) nb.subject,
+    ...nb.tags.map((t) => '#$t'),
+  ].where((x) => x.isNotEmpty).join(', ');
 
   Widget _menuFor(Notebook nb, AppStrings s) => PopupMenuButton<String>(
     tooltip: s.tr('more'),
@@ -922,87 +880,74 @@ class _NotebookCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final title = nb.title.isEmpty ? s.tr('untitled') : nb.title;
-    Widget cover = NotebookCover(color: coverColorOf(nb.cover), title: title, favorite: nb.favorite);
+    Widget cover = NotebookCover(color: coverColorOf(nb.cover), favorite: nb.favorite);
     if (hero) cover = Hero(tag: 'cover-${nb.id}', child: cover);
+    final meta = snippet != null && snippet != nb.title ? snippet! : '${s.tr('pages_count', {'count': nb.pageOrder.length})}, ${_relative(nb.updatedAt, s)}';
     return Semantics(
       button: true,
       selected: selected,
       label: title,
-      child: PressScale(
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          borderRadius: BorderRadius.circular(Radii.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AnimatedScale(
-                  scale: selected ? 0.92 : 1,
-                  duration: Motion.fast,
-                  curve: Motion.curve,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      cover,
-                      if (selected || active)
-                        Positioned.fill(
-                          right: 4,
-                          bottom: 2,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(4),
-                                  bottomLeft: Radius.circular(4),
-                                  topRight: Radius.circular(Radii.md),
-                                  bottomRight: Radius.circular(Radii.md),
-                                ),
-                                border: Border.all(color: cs.primary, width: 3),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (selecting)
-                        Positioned(
-                          top: 8,
-                          left: 20,
-                          child: AnimatedSwitcher(
-                            duration: Motion.fast,
-                            child: Container(
-                              key: ValueKey(selected),
-                              decoration: BoxDecoration(color: selected ? cs.primary : Colors.black26, shape: BoxShape.circle),
-                              child: Icon(
-                                selected ? Icons.check_rounded : Icons.circle_outlined,
-                                size: 22,
-                                color: selected ? cs.onPrimary : Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: Space.xs),
-              Row(
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(Radii.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  const SizedBox(width: 2),
-                  Expanded(
-                    child: Text(
-                      snippet != null && snippet != nb.title
-                          ? snippet!
-                          : '${s.tr('pages_count', {'count': nb.pageOrder.length})} · ${_relative(nb.updatedAt, s)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  cover,
+                  if (selected || active)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(Radii.sm),
+                            border: Border.all(color: cs.primary, width: 2.5),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 40, height: 40, child: selecting ? null : menu),
+                  if (selecting)
+                    Positioned(
+                      top: Space.sm,
+                      right: Space.md,
+                      child: Container(
+                        decoration: BoxDecoration(color: selected ? cs.primary : cs.surfaceContainerLowest, shape: BoxShape.circle),
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(selected ? Icons.check_rounded : Icons.circle_outlined, size: 20, color: selected ? cs.onPrimary : cs.outline),
+                      ),
+                    ),
                 ],
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontSize: 15)),
+                        const SizedBox(height: 2),
+                        Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 36, height: 40, child: selecting ? null : menu),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

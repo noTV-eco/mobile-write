@@ -434,7 +434,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           for (final r in recs)
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: Space.xl),
-              leading: const IconTile(icon: Icons.graphic_eq_rounded),
+              leading: const Icon(Icons.graphic_eq_rounded),
               title: Text(_timeOf(r.startedAt)),
               subtitle: Text(s.tr('segments', {'count': r.marks.length})),
               trailing: const Icon(Icons.play_arrow_rounded),
@@ -515,7 +515,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
               body: AnimatedSwitcher(
                 duration: Motion.medium,
                 child: !c.loaded
-                    ? const Center(key: ValueKey('loading'), child: InkLoader())
+                    ? const Center(key: ValueKey('loading'), child: Loading())
                     : SafeArea(
                         key: const ValueKey('loaded'),
                         top: false,
@@ -599,13 +599,17 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           _floatingPalette()
         else
           Positioned(
-            left: Space.md,
-            right: Space.md,
-            bottom: Space.md,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: _PaletteShell(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
                   child: SizedBox(
                     height: 60,
                     child: ToolPalette(tools: tools, settings: sv.settings, onInsertImage: _insertImage, onInsertSticker: _insertSticker),
@@ -679,7 +683,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     final recording = sv.audio.state != RecorderState.idle;
     final cs = Theme.of(context).colorScheme;
     final title = c.notebook.title.isEmpty ? s.tr('untitled') : c.notebook.title;
-    Widget chip = SizedBox(width: 22, height: 30, child: NotebookCover(color: coverColorOf(c.notebook.cover), compact: true, elevated: false));
+    Widget chip = SizedBox(width: 20, height: 27, child: NotebookCover(color: coverColorOf(c.notebook.cover), compact: true));
     if (!widget.embedded) chip = Hero(tag: 'cover-${c.notebook.id}', child: chip);
     return AppBar(
       backgroundColor: context.desk,
@@ -703,7 +707,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: NoemtTheme.serif(Theme.of(context).textTheme.titleLarge).copyWith(fontSize: 19, color: cs.onSurface),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: cs.onSurface),
                 ),
               ),
             ]),
@@ -805,48 +809,43 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 }
 
-/// Rounded floating surface for the tool palette.
+/// Flat surface of the floating tool palette (tablets).
 class _PaletteShell extends StatelessWidget {
   const _PaletteShell({required this.child});
   final Widget child;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.lg + 2),
-        boxShadow: context.palette.lift(1.3),
+    return Material(
+      color: cs.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.lg),
+        side: BorderSide(color: cs.outlineVariant),
       ),
-      child: Material(
-        color: cs.surface,
-        borderRadius: BorderRadius.circular(Radii.lg + 2),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }
 
-/// Undo and redo joined in one pill.
+/// Undo and redo.
 class _UndoRedo extends StatelessWidget {
   const _UndoRedo({required this.controller});
   final EditorController controller;
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: Space.xs),
-      decoration: BoxDecoration(color: cs.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(Radii.lg)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         IconButton(tooltip: s.tr('undo'), icon: const Icon(Icons.undo_rounded), onPressed: controller.canUndo ? controller.undo : null),
         IconButton(tooltip: s.tr('redo'), icon: const Icon(Icons.redo_rounded), onPressed: controller.canRedo ? controller.redo : null),
-      ]),
+      ],
     );
   }
 }
 
-/// "2 / 5" tag at the top of the desk; opens the page overview.
+/// "2 / 5" at the top of the desk; opens the page overview.
 class _PagePill extends StatelessWidget {
   const _PagePill({required this.index, required this.count, required this.onTap});
   final int index, count;
@@ -860,25 +859,23 @@ class _PagePill extends StatelessWidget {
       button: true,
       label: '${s.tr('pages')}: ${s.tr('page_n', {'page': index + 1})} / $count',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.lg), boxShadow: context.palette.lift(0.5)),
-        child: Material(
-          color: cs.surface.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(Radii.lg),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
+      child: Material(
+        color: cs.surfaceContainerLowest,
+        shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.md, 6, Space.sm, 6),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.auto_stories_outlined, size: 16, color: cs.primary),
-                const SizedBox(width: 6),
-                Text(
-                  '${index + 1} / $count',
-                  style: theme.textTheme.labelLarge?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]),
-                ),
-                Icon(Icons.expand_more_rounded, size: 18, color: cs.onSurfaceVariant),
-              ]),
+              padding: const EdgeInsets.fromLTRB(Space.md + 2, 0, Space.sm, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${index + 1} / $count', style: theme.textTheme.labelLarge?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                  Icon(Icons.expand_more_rounded, size: 18, color: cs.onSurfaceVariant),
+                ],
+              ),
             ),
           ),
         ),
@@ -887,7 +884,7 @@ class _PagePill extends StatelessWidget {
   }
 }
 
-/// Floating pill used by the recorder and the player.
+/// Flat bar used by the recorder and the player.
 class _AudioPill extends StatelessWidget {
   const _AudioPill({required this.children});
   final List<Widget> children;
@@ -896,14 +893,14 @@ class _AudioPill extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
-      child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.xl), boxShadow: context.palette.lift(1.2)),
-        child: Material(
-          color: cs.surface,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(height: 56, child: Row(children: children)),
+      child: Material(
+        color: cs.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(color: cs.outlineVariant),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(height: 56, child: Row(children: children)),
       ),
     );
   }
@@ -919,84 +916,36 @@ class _RecordBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final paused = audio.state == RecorderState.paused;
     String fmt(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-    return _AudioPill(children: [
-      const SizedBox(width: Space.lg),
-      _RecDot(active: !paused),
-      const SizedBox(width: Space.md),
-      Expanded(
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            '${paused ? s.tr('recording_paused') : s.tr('recording')} · ${fmt(audio.elapsed)}',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]),
-            overflow: TextOverflow.ellipsis,
+    return _AudioPill(
+      children: [
+        const SizedBox(width: Space.lg),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: paused ? cs.onSurfaceVariant : cs.error, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: Space.md),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(paused ? s.tr('recording_paused') : s.tr('recording'), style: Theme.of(context).textTheme.titleSmall, overflow: TextOverflow.ellipsis),
           ),
         ),
-      ),
-      IconButton(
-        tooltip: paused ? s.tr('resume') : s.tr('pause'),
-        icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-        onPressed: paused ? audio.resume : audio.pause,
-      ),
-      IconButton.filledTonal(
-        tooltip: s.tr('stop_recording'),
-        style: IconButton.styleFrom(backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer),
-        icon: const Icon(Icons.stop_rounded),
-        onPressed: onStop,
-      ),
-      const SizedBox(width: Space.xs),
-    ]);
-  }
-}
-
-/// Recording indicator that breathes while recording.
-class _RecDot extends StatefulWidget {
-  const _RecDot({required this.active});
-  final bool active;
-  @override
-  State<_RecDot> createState() => _RecDotState();
-}
-
-class _RecDotState extends State<_RecDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_RecDot old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    if (widget.active && !MediaQuery.of(context).disableAnimations) {
-      if (!_c.isAnimating) _c.repeat(reverse: true);
-    } else {
-      _c.stop();
-      _c.value = 1;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return FadeTransition(
-      opacity: Tween(begin: 0.35, end: 1.0).animate(_c),
-      child: Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(color: widget.active ? cs.error : cs.onSurfaceVariant, shape: BoxShape.circle),
-      ),
+        Text(fmt(audio.elapsed), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()])),
+        const SizedBox(width: Space.xs),
+        IconButton(
+          tooltip: paused ? s.tr('resume') : s.tr('pause'),
+          icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+          onPressed: paused ? audio.resume : audio.pause,
+        ),
+        IconButton.filled(
+          tooltip: s.tr('stop_recording'),
+          style: IconButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
+          icon: const Icon(Icons.stop_rounded),
+          onPressed: onStop,
+        ),
+        const SizedBox(width: Space.xs),
+      ],
     );
   }
 }
@@ -1012,32 +961,42 @@ class _PlayBar extends StatelessWidget {
     final pos = audio.position.inMilliseconds.toDouble().clamp(0.0, math.max(1.0, total.toDouble())).toDouble();
     String fmt(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
     const tab = [ui.FontFeature.tabularFigures()];
-    return _AudioPill(children: [
-      const SizedBox(width: Space.xs),
-      IconButton.filled(
-        tooltip: audio.isPlaying ? s.tr('pause') : s.tr('play'),
-        icon: Icon(audio.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-        onPressed: audio.togglePlay,
-      ),
-      const SizedBox(width: Space.xs),
-      Text(fmt(audio.position), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
-      Expanded(
-        child: Slider(
-          value: pos,
-          max: math.max(1.0, total.toDouble()),
-          onChanged: (v) => audio.seek(Duration(milliseconds: v.round())),
-          semanticFormatterCallback: (v) => fmt(Duration(milliseconds: v.round())),
+    return _AudioPill(
+      children: [
+        const SizedBox(width: Space.xs),
+        IconButton.filled(
+          tooltip: audio.isPlaying ? s.tr('pause') : s.tr('play'),
+          icon: Icon(audio.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+          onPressed: audio.togglePlay,
         ),
-      ),
-      Text(fmt(audio.duration), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
-      PopupMenuButton<double>(
-        tooltip: s.tr('speed'),
-        initialValue: audio.speed,
-        onSelected: audio.setSpeed,
-        itemBuilder: (_) => [for (final v in const [0.75, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: v, child: Text('${v}x'))],
-        child: SizedBox(width: 52, height: 48, child: Center(child: Text('${audio.speed}x', style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)))),
-      ),
-      IconButton(tooltip: s.tr('close_player'), icon: const Icon(Icons.close_rounded), onPressed: audio.closePlayer),
-    ]);
+        const SizedBox(width: Space.xs),
+        Text(fmt(audio.position), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
+        Expanded(
+          child: Slider(
+            value: pos,
+            max: math.max(1.0, total.toDouble()),
+            onChanged: (v) => audio.seek(Duration(milliseconds: v.round())),
+            semanticFormatterCallback: (v) => fmt(Duration(milliseconds: v.round())),
+          ),
+        ),
+        Text(fmt(audio.duration), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
+        PopupMenuButton<double>(
+          tooltip: s.tr('speed'),
+          initialValue: audio.speed,
+          onSelected: audio.setSpeed,
+          itemBuilder: (_) => [
+            for (final v in const [0.75, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: v, child: Text('${v}x')),
+          ],
+          child: SizedBox(
+            width: 52,
+            height: 48,
+            child: Center(
+              child: Text('${audio.speed}x', style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+        IconButton(tooltip: s.tr('close_player'), icon: const Icon(Icons.close_rounded), onPressed: audio.closePlayer),
+      ],
+    );
   }
 }

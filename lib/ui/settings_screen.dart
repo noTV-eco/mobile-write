@@ -63,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget _section(BuildContext context, String title) => SectionLabel(title);
+  Widget _section(BuildContext context, String title) => SectionHeading(title);
 
   Widget _switch(String title, bool value, ValueChanged<bool> onChanged, {String? subtitle}) => SwitchListTile(
     title: Text(title),
@@ -74,7 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _choice<T>(String title, T value, List<T> values, String Function(T) label, ValueChanged<T> onChanged) => ListTile(
     title: Text(title),
-    subtitle: Text(label(value), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+    subtitle: Text(label(value)),
     trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
     onTap: () async {
       final picked = await showModalBottomSheet<T>(
@@ -122,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               _account(context, s),
               _section(context, s.tr('settings_tools')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 _choice<String>(
                   s.tr('default_tool'),
                   st.defaultTool,
@@ -136,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _switch(s.tr('haptics'), st.haptics, (v) => set((x) => x.haptics = v)),
               ]),
               _section(context, s.tr('settings_input')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 _switch(s.tr('finger'), st.fingerDrawing, (v) => set((x) => x.fingerDrawing = v), subtitle: s.tr('finger_hint')),
                 _switch(s.tr('pen_only'), st.autoPenOnly, (v) => set((x) => x.autoPenOnly = v), subtitle: s.tr('pen_only_hint')),
                 _choice<PalmSensitivity>(s.tr('palm_rejection'), st.palm, PalmSensitivity.values, (v) => s.tr('palm_${v.name}'), (v) => set((x) => x.palm = v)),
@@ -145,12 +145,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _choice<PenAction>(s.tr('pencil_squeeze'), st.pencilSqueeze, PenAction.values, (v) => s.tr('action_${v.name}'), (v) => set((x) => x.pencilSqueeze = v)),
               ]),
               _section(context, s.tr('settings_appearance')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 _ThemePicker(value: st.theme, onChanged: (v) => set((x) => x.theme = v)),
                 _switch(s.tr('float_palette'), st.palettefloating, (v) => set((x) => x.palettefloating = v)),
               ]),
               _section(context, s.tr('settings_recognition')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 _switch(s.tr('recognition'), st.recognition, (v) => set((x) => x.recognition = v), subtitle: s.tr('recognition_hint')),
                 if (!sv.recognition.available)
                   ListTile(leading: const Icon(Icons.info_outline_rounded), title: Text(s.tr('recognition_unavailable')))
@@ -158,13 +158,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   for (final lang in recognitionModels.keys) _model(context, s, lang),
               ]),
               _section(context, s.tr('settings_sync')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 _switch(s.tr('auto_sync'), st.autoSync, (v) => set((x) => x.autoSync = v), subtitle: s.tr('auto_sync_hint')),
               ]),
               _section(context, s.tr('settings_storage')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 ListTile(
-                  leading: const IconTile(icon: Icons.sd_storage_outlined),
+                  leading: const Icon(Icons.sd_storage_outlined),
                   title: Text(s.tr('storage_used')),
                   subtitle: AnimatedSwitcher(
                     duration: Motion.fast,
@@ -177,7 +177,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 ListTile(
-                  leading: IconTile(icon: Icons.cleaning_services_outlined, color: Theme.of(context).colorScheme.secondary),
+                  leading: const Icon(Icons.cleaning_services_outlined),
                   title: Text(s.tr('free_space')),
                   subtitle: Text(s.tr('free_space_hint')),
                   trailing: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4)) : null,
@@ -186,15 +186,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ]),
               _section(context, s.tr('about')),
-              PaperGroup(children: [
+              LineGroup(children: [
                 Padding(
                   padding: const EdgeInsets.all(Space.lg),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const BrandLogo(size: 48),
+                    const BrandLogo(size: 40),
                     const SizedBox(width: Space.lg),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.tr('title'), style: Theme.of(context).textTheme.titleLarge),
+                        Text(s.tr('title'), style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: Space.xs),
                         Text(s.tr('about_text'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                       ]),
@@ -213,35 +213,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final acc = sv.account;
-    Widget card(List<Widget> children) => Padding(
-      padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
-      child: Container(
-        padding: const EdgeInsets.all(Space.lg + 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [cs.primaryContainer, Color.alphaBlend(cs.primaryContainer.withValues(alpha: 0.35), cs.surface)],
-          ),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-      ),
+    Widget block(List<Widget> children) => Padding(
+      padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, Space.xs),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
     if (!acc.signedIn) {
-      return card([
-        Row(children: [
-          const BrandLogo(size: 44),
-          const SizedBox(width: Space.md),
-          Expanded(child: Text(s.tr('sign_in_title'), style: theme.textTheme.titleLarge?.copyWith(color: cs.onPrimaryContainer))),
-        ]),
+      return block([
+        Text(s.tr('account_title'), style: theme.textTheme.titleMedium),
+        const SizedBox(height: Space.xs),
+        Text(s.tr('sync_signed_out_msg'), style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
         const SizedBox(height: Space.md),
-        Text(s.tr('sync_signed_out_msg'), style: theme.textTheme.bodyMedium?.copyWith(color: cs.onPrimaryContainer.withValues(alpha: 0.85))),
-        const SizedBox(height: Space.lg),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
-          icon: const Icon(Icons.login_rounded),
-          label: Text(s.tr('sign_in')),
+        FilledButton(
+          child: Text(s.tr('sign_in')),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LoginScreen())),
         ),
       ]);
@@ -249,57 +232,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final st = sv.settings.autoSync ? sv.sync.status : SyncStatus.disabled;
     final name = acc.session?.displayName ?? acc.session?.email ?? s.tr('signed_in');
     final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
-    return card([
-      Row(children: [
-        CircleAvatar(
-          radius: 26,
-          backgroundColor: cs.primary,
-          foregroundColor: cs.onPrimary,
-          child: Text(initial, style: NoemtTheme.serif(theme.textTheme.titleLarge).copyWith(color: cs.onPrimary)),
-        ),
-        const SizedBox(width: Space.md),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(color: cs.onPrimaryContainer)),
-            if (acc.session?.email != null && acc.session?.displayName != null)
-              Text(
-                acc.session!.email!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(color: cs.onPrimaryContainer.withValues(alpha: 0.8)),
-              ),
-          ]),
-        ),
-      ]),
-      const SizedBox(height: Space.md),
-      Row(children: [
-        Icon(syncIcon(st), size: 18, color: st == SyncStatus.error ? cs.error : cs.onPrimaryContainer),
-        const SizedBox(width: Space.sm),
-        Expanded(
-          child: Text(
-            '${syncLabel(s, st)} · ${s.tr('last_sync', {'when': agoText(s, sv.sync.lastSync)})}',
-            style: theme.textTheme.bodyMedium?.copyWith(color: cs.onPrimaryContainer),
+    return block([
+      Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: cs.primaryContainer,
+            foregroundColor: cs.primary,
+            child: Text(initial, style: theme.textTheme.titleMedium?.copyWith(color: cs.primary)),
           ),
-        ),
-      ]),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                if (acc.session?.email != null && acc.session?.displayName != null)
+                  Text(
+                    acc.session!.email!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
       const SizedBox(height: Space.md),
-      Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
-        FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(backgroundColor: cs.surface, foregroundColor: cs.primary),
-          icon: const Icon(Icons.sync_rounded),
-          label: Text(s.tr('sync_now')),
-          onPressed: sv.sync.syncNow,
-        ),
-        TextButton.icon(
-          style: TextButton.styleFrom(foregroundColor: cs.onPrimaryContainer),
-          icon: const Icon(Icons.logout_rounded),
-          label: Text(s.tr('sign_out')),
-          onPressed: () async {
-            final ok = await confirm(context, title: s.tr('sign_out_q'), message: s.tr('sign_out_msg'), action: s.tr('sign_out'), cancel: s.tr('cancel'));
-            if (ok) await acc.signOut();
-          },
-        ),
-      ]),
+      Row(
+        children: [
+          Icon(syncIcon(st), size: 18, color: st == SyncStatus.error ? cs.error : cs.onSurfaceVariant),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              '${syncLabel(s, st)}. ${s.tr('last_sync', {'when': agoText(s, sv.sync.lastSync)})}',
+              style: theme.textTheme.bodyMedium?.copyWith(color: st == SyncStatus.error ? cs.error : cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: Space.md),
+      Wrap(
+        spacing: Space.sm,
+        runSpacing: Space.sm,
+        children: [
+          OutlinedButton.icon(icon: const Icon(Icons.sync_rounded, size: 20), label: Text(s.tr('sync_now')), onPressed: sv.sync.syncNow),
+          TextButton(
+            child: Text(s.tr('sign_out')),
+            onPressed: () async {
+              final ok = await confirm(context, title: s.tr('sign_out_q'), message: s.tr('sign_out_msg'), action: s.tr('sign_out'), cancel: s.tr('cancel'));
+              if (ok) await acc.signOut();
+            },
+          ),
+        ],
+      ),
     ]);
   }
 
@@ -324,7 +311,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     };
     return ListTile(
-      leading: IconTile(icon: Icons.translate_rounded, color: state == ModelState.ready ? NoemtTheme.success : null),
+      leading: Icon(Icons.translate_rounded, color: state == ModelState.ready ? NoemtTheme.success : null),
       title: Text(name),
       subtitle: Text(s.tr('model_${state.name}')),
       trailing: SizedBox(width: NoemtTheme.minTap, height: NoemtTheme.minTap, child: Center(child: trailing)),
@@ -349,7 +336,7 @@ class _ThemePicker extends StatelessWidget {
         AppThemeMode.paper => NoemtTheme.paper(),
         _ => NoemtTheme.light(),
       };
-      return (t.scaffoldBackgroundColor, t.colorScheme.surface, t.colorScheme.primary);
+      return (t.scaffoldBackgroundColor, t.colorScheme.surfaceContainerLowest, t.colorScheme.primary);
     }
 
     return Padding(

@@ -154,7 +154,7 @@ class _ToolButton extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: selected ? cs.primaryContainer : Colors.transparent,
+              color: selected ? context.palette.highlight : Colors.transparent,
               borderRadius: BorderRadius.circular(Radii.md),
             ),
             child: Stack(
@@ -164,7 +164,7 @@ class _ToolButton extends StatelessWidget {
                   duration: Motion.fast,
                   curve: Motion.curve,
                   offset: Offset(0, selected && tint != null ? -0.08 : 0),
-                  child: Icon(icon, color: selected ? cs.onPrimaryContainer : cs.onSurface.withValues(alpha: 0.82)),
+                  child: Icon(icon, color: selected ? context.palette.onHighlight : cs.onSurfaceVariant),
                 ),
                 if (tint != null)
                   Positioned(
@@ -241,7 +241,6 @@ class _FavouriteButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final tool = EditorTool.values.asNameMap()[preset.tool] ?? EditorTool.pen;
     final label = '${context.s.tr(tool.labelKey)} ${preset.color} ${preset.width}';
     return Tooltip(
@@ -258,7 +257,7 @@ class _FavouriteButton extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: selected ? cs.primaryContainer : null,
+              color: selected ? context.palette.highlight : null,
               borderRadius: BorderRadius.circular(Radii.md),
             ),
             child: Center(
@@ -295,7 +294,7 @@ class _ToolOptions extends StatelessWidget {
     final t = tools.tool;
     final children = <Widget>[
       Row(children: [
-        IconTile(icon: t.icon, size: 44),
+        Icon(t.icon, size: 26, color: theme.colorScheme.primary),
         const SizedBox(width: Space.md),
         Expanded(child: Semantics(header: true, child: Text(s.tr(t.labelKey), style: theme.textTheme.headlineSmall))),
       ]),
@@ -304,10 +303,10 @@ class _ToolOptions extends StatelessWidget {
     if (t.isInk || t == EditorTool.text) {
       final palette = tools.inkTool() == 'highlighter' ? highlighterPalette : inkPalette;
       children.addAll([
-        SectionLabel(s.tr('color'), padding: const EdgeInsets.only(bottom: Space.xs)),
+        SectionHeading(s.tr('color'), padding: const EdgeInsets.only(bottom: Space.xs)),
         ColorDots(colors: palette, selected: tools.color, onSelect: tools.setColor),
         const SizedBox(height: Space.lg),
-        SectionLabel(s.tr('stroke_width'), padding: const EdgeInsets.only(bottom: Space.sm)),
+        SectionHeading(s.tr('stroke_width'), padding: const EdgeInsets.only(bottom: Space.sm)),
         Wrap(
           spacing: Space.sm,
           children: [
@@ -347,7 +346,7 @@ class _ToolOptions extends StatelessWidget {
           onSelectionChanged: (v) => tools.setEraserMode(v.first),
         ),
         const SizedBox(height: Space.lg),
-        SectionLabel(s.tr('eraser_size'), padding: const EdgeInsets.only(bottom: Space.xs)),
+        SectionHeading(s.tr('eraser_size'), padding: const EdgeInsets.only(bottom: Space.xs)),
         Slider(min: 4, max: 60, divisions: 28, value: tools.eraserSize, label: tools.eraserSize.round().toString(), onChanged: tools.setEraserSize),
       ]);
     } else if (t == EditorTool.lasso) {
@@ -377,9 +376,9 @@ class _Preview extends StatelessWidget {
     height: 76,
     margin: const EdgeInsets.only(top: Space.md),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFFEFA),
+      color: Colors.white,
       borderRadius: BorderRadius.circular(Radii.md),
-      boxShadow: context.palette.lift(0.5),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     clipBehavior: Clip.antiAlias,
     child: CustomPaint(
@@ -394,14 +393,11 @@ class _RulesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0xFFD5E1EA)
+      ..color = const Color(0xFFE1E6EC)
       ..strokeWidth = 1;
     for (var y = 18.0; y < size.height; y += 18) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
     }
-    canvas.drawLine(const Offset(28, 0), Offset(28, size.height), Paint()
-      ..color = const Color(0x55D43C52)
-      ..strokeWidth = 1.2);
   }
 
   @override

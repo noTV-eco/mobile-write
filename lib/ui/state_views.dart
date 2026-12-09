@@ -20,7 +20,7 @@ String friendlyError(AppStrings s, Object error) {
 
 void tapHaptic() => HapticFeedback.selectionClick();
 
-/// Centered paper illustration + serif title + message + optional action.
+/// Centered ruled sheet + title + message + optional action.
 /// Used for empty and error states.
 class StatusView extends StatelessWidget {
   const StatusView({
@@ -64,11 +64,11 @@ class StatusView extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PaperIllustration(icon: icon, color: error ? cs.error : null, size: compact ? 0.75 : 1),
+        SheetIllustration(icon: icon, color: error ? cs.error : null, size: compact ? 0.8 : 1),
         SizedBox(height: compact ? Space.lg : Space.xl),
         Semantics(
           header: true,
-          child: Text(title, textAlign: TextAlign.center, style: compact ? theme.textTheme.titleLarge : theme.textTheme.headlineSmall),
+          child: Text(title, textAlign: TextAlign.center, style: compact ? theme.textTheme.titleMedium : theme.textTheme.titleLarge),
         ),
         if (message != null && message!.isNotEmpty) ...[
           const SizedBox(height: Space.sm),
@@ -77,9 +77,8 @@ class StatusView extends StatelessWidget {
         if (actionLabel != null && onAction != null) ...[
           const SizedBox(height: Space.xl),
           FilledButton.icon(
-            style: FilledButton.styleFrom(shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
             onPressed: onAction,
-            icon: Icon(actionIcon ?? Icons.arrow_forward_rounded),
+            icon: Icon(actionIcon ?? Icons.add_rounded, size: 20),
             label: Text(actionLabel!),
           ),
         ],
@@ -96,7 +95,7 @@ class StatusView extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(Space.xl),
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: Entrance(index: 0, child: content)),
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: content),
             ),
           ),
         ),
@@ -105,41 +104,49 @@ class StatusView extends StatelessWidget {
   }
 }
 
-/// Notebook-shaped placeholders with a moving sheen while the library loads.
+/// Quiet notebook-shaped placeholders while the library loads.
 class SkeletonGrid extends StatelessWidget {
   const SkeletonGrid({super.key, this.count = 6});
   final int count;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final block = cs.onSurface.withValues(alpha: 0.07);
+    final block = cs.surfaceContainerHigh;
     return ExcludeSemantics(
-      child: Shimmer(
-        child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg, Space.lg, Space.lg),
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 190, childAspectRatio: 0.66, crossAxisSpacing: Space.lg, mainAxisSpacing: Space.xl),
-          itemCount: count,
-          itemBuilder: (_, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: block,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(3),
-                      bottomLeft: Radius.circular(3),
-                      topRight: Radius.circular(Radii.md),
-                      bottomRight: Radius.circular(Radii.md),
-                    ),
-                  ),
+      child: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg, Space.lg, Space.lg),
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 172,
+          childAspectRatio: 0.6,
+          crossAxisSpacing: Space.lg,
+          mainAxisSpacing: Space.xl,
+        ),
+        itemCount: count,
+        itemBuilder: (_, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: block,
+                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(4), right: Radius.circular(Radii.sm)),
                 ),
               ),
-              const SizedBox(height: Space.sm),
-              Container(height: 10, width: 90, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(5))),
-            ],
-          ),
+            ),
+            const SizedBox(height: Space.sm),
+            Container(
+              height: 12,
+              width: 100,
+              decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(6)),
+            ),
+            const SizedBox(height: Space.xs),
+            Container(
+              height: 10,
+              width: 64,
+              decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(5)),
+            ),
+          ],
         ),
       ),
     );

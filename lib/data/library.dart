@@ -7,7 +7,9 @@ import '../ink/model.dart';
 import 'local_store.dart';
 import 'notebook.dart';
 
-const coverColors = ['#D43C52', '#E08A00', '#F2B400', '#17966A', '#1E8FA8', '#3157C8', '#7A4FD0', '#C2408F', '#5B6170', '#202124'];
+/// Solid book-cloth colours for covers: navy, forest, teal, mustard, tomato,
+/// rose, lavender, slate, graphite.
+const coverColors = ['#24427A', '#2F6B57', '#2D7F8C', '#D4A52A', '#D0663B', '#C2577A', '#7D6BB0', '#5F6B78', '#2C2E33'];
 
 class Library {
   Library(this.store);
