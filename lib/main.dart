@@ -17,6 +17,7 @@ import 'theme.dart';
 import 'ui/brand.dart';
 import 'ui/editor_screen.dart';
 import 'ui/library_screen.dart';
+import 'ui/paper.dart';
 import 'ui/state_views.dart';
 
 void main() {
@@ -175,6 +176,7 @@ class _HomeShellState extends State<HomeShell> {
               child: _open == null
                   ? Scaffold(
                       key: const ValueKey('none'),
+                      backgroundColor: context.desk,
                       body: StatusView(
                         icon: Icons.menu_book_outlined,
                         title: context.s.tr('pick_notebook'),
@@ -240,72 +242,87 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
     final last = _index == _steps.length - 1;
     return Scaffold(
-      body: SafeArea(
-        child: Column(children: [
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(onPressed: _busy ? null : () => _finish(sample: false), child: Text(s.tr('skip'))),
-          ),
-          Expanded(
-            child: PageView(
-              controller: _pages,
-              onPageChanged: (i) => setState(() => _index = i),
-              children: [
-                for (final (i, step) in _steps.indexed)
-                  SingleChildScrollView(
-                    padding: const EdgeInsets.all(Space.xl),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: Column(children: [
-                          const SizedBox(height: Space.xl),
-                          if (i == 0) const BrandLogo(size: 96) else Icon(step.$1, size: 88, color: theme.colorScheme.primary),
-                          const SizedBox(height: Space.xl),
-                          Text(s.tr(step.$2), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
-                          const SizedBox(height: Space.md),
-                          Text(
-                            s.tr(step.$3),
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Semantics(
-            label: s.tr('step_n', {'n': _index + 1, 'count': _steps.length}),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (var i = 0; i < _steps.length; i++)
-                AnimatedContainer(
-                  duration: Motion.fast,
-                  margin: const EdgeInsets.all(Space.xs),
-                  width: i == _index ? 22 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: i == _index ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(Space.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(NoemtTheme.minTap)),
-                onPressed: _busy
-                    ? null
-                    : () => last ? _finish(sample: true) : _pages.nextPage(duration: Motion.medium, curve: Motion.curve),
-                child: Text(s.tr(last ? 'get_started' : 'next')),
+      body: Stack(children: [
+        const Positioned.fill(child: PaperBackdrop()),
+        SafeArea(
+          child: Column(children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.sm),
+                child: TextButton(onPressed: _busy ? null : () => _finish(sample: false), child: Text(s.tr('skip'))),
               ),
             ),
-          ),
-        ]),
-      ),
+            Expanded(
+              child: PageView(
+                controller: _pages,
+                onPageChanged: (i) => setState(() => _index = i),
+                children: [
+                  for (final (i, step) in _steps.indexed)
+                    LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 460),
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                if (i == 0)
+                                  const BrandLogo(size: 112)
+                                else
+                                  PaperIllustration(icon: step.$1, size: box.maxHeight < 420 ? 0.9 : 1.35),
+                                const SizedBox(height: Space.xxl),
+                                Text(s.tr(step.$2), textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
+                                const SizedBox(height: Space.md),
+                                Text(
+                                  s.tr(step.$3),
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                ),
+                                const SizedBox(height: Space.lg),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Semantics(
+              label: s.tr('step_n', {'n': _index + 1, 'count': _steps.length}),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < _steps.length; i++)
+                  AnimatedContainer(
+                    duration: Motion.medium,
+                    curve: Motion.curve,
+                    margin: const EdgeInsets.all(Space.xs),
+                    width: i == _index ? 28 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: i == _index ? theme.colorScheme.primary : theme.colorScheme.outline.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+                  onPressed: _busy
+                      ? null
+                      : () => last ? _finish(sample: true) : _pages.nextPage(duration: Motion.medium, curve: Motion.curve),
+                  child: AnimatedSwitcher(duration: Motion.fast, child: Text(s.tr(last ? 'get_started' : 'next'), key: ValueKey(last))),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }

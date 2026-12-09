@@ -9,6 +9,7 @@ import '../l10n/app_strings.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'brand.dart';
+import 'paper.dart';
 import 'state_views.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -165,66 +166,146 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ],
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(s.tr('sign_in'))),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Space.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Center(child: BrandLogo(size: 72)),
-                  const SizedBox(height: Space.lg),
-                  Text(s.tr('sign_in_title'), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: Space.xs),
-                  Text(s.tr('sign_in_subtitle'), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                  const SizedBox(height: Space.xl),
-                  ...fields,
-                  AnimatedSize(
-                    duration: Motion.fast,
-                    child: _error == null
-                        ? const SizedBox(width: double.infinity)
-                        : Padding(
-                            padding: const EdgeInsets.only(top: Space.md),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: cs.error)),
-                            ),
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final form = AutofillGroup(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!wide) ...[
+          const Center(child: BrandLogo(size: 68)),
+          const SizedBox(height: Space.lg),
+        ],
+        Semantics(
+          header: true,
+          child: Text(s.tr('sign_in_title'), textAlign: wide ? TextAlign.start : TextAlign.center, style: theme.textTheme.headlineMedium),
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          s.tr('sign_in_subtitle'),
+          textAlign: wide ? TextAlign.start : TextAlign.center,
+          style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+        ),
+        const SizedBox(height: Space.xl),
+        // The form sits on a sheet of paper.
+        Container(
+          padding: const EdgeInsets.fromLTRB(Space.lg + 4, Space.xl, Space.lg + 4, Space.lg + 4),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: BorderRadius.circular(Radii.xl),
+            boxShadow: context.palette.lift(1),
+          ),
+          child: AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.curve,
+            alignment: Alignment.topCenter,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ...fields,
+              AnimatedSwitcher(
+                duration: Motion.fast,
+                child: _error == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        key: ValueKey(_error),
+                        padding: const EdgeInsets.only(top: Space.md),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm + 2),
+                            decoration: BoxDecoration(color: cs.errorContainer, borderRadius: BorderRadius.circular(Radii.sm)),
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Icon(Icons.error_outline_rounded, size: 20, color: cs.onErrorContainer),
+                              const SizedBox(width: Space.sm),
+                              Expanded(child: Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: cs.onErrorContainer))),
+                            ]),
                           ),
-                  ),
-                  const SizedBox(height: Space.xl),
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(NoemtTheme.minTap)),
-                    onPressed: _busy ? null : (_showCookie ? _submitCookie : _submit),
-                    child: _busy
-                        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: cs.onPrimary))
-                        : Text(s.tr(_needs2fa ? 'verify' : 'sign_in')),
-                  ),
-                  const SizedBox(height: Space.sm),
-                  TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(NoemtTheme.minTap)),
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() {
-                            _showCookie = !_showCookie;
-                            _error = null;
-                          }),
-                    child: Text(s.tr(_showCookie ? 'use_password' : 'use_cookie')),
-                  ),
-                  if (_needs2fa && !_showCookie)
-                    TextButton(
-                      onPressed: _busy ? null : () => setState(() => _needs2fa = false),
-                      child: Text(s.tr('back')),
-                    ),
-                  const SizedBox(height: Space.md),
-                  Text(s.tr('offline_note'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                ]),
+                        ),
+                      ),
               ),
-            ),
+              const SizedBox(height: Space.xl),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+                onPressed: _busy ? null : (_showCookie ? _submitCookie : _submit),
+                child: AnimatedSwitcher(
+                  duration: Motion.fast,
+                  child: _busy
+                      ? SizedBox.square(key: const ValueKey('busy'), dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: cs.onPrimary))
+                      : Text(s.tr(_needs2fa ? 'verify' : 'sign_in'), key: ValueKey(_needs2fa)),
+                ),
+              ),
+              if (_needs2fa && !_showCookie)
+                TextButton(
+                  onPressed: _busy ? null : () => setState(() => _needs2fa = false),
+                  child: Text(s.tr('back')),
+                ),
+            ]),
           ),
         ),
+        const SizedBox(height: Space.md),
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(NoemtTheme.minTap)),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _showCookie = !_showCookie;
+                  _error = null;
+                }),
+          child: Text(s.tr(_showCookie ? 'use_password' : 'use_cookie'), textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: Space.sm),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.offline_pin_outlined, size: 18, color: cs.onSurfaceVariant),
+          const SizedBox(width: Space.sm),
+          Expanded(child: Text(s.tr('offline_note'), style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant))),
+        ]),
+      ]),
+    );
+    final scroll = SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.xl, Space.xl),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Entrance(index: 0, child: form)),
+        ),
+      ),
+    );
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(backgroundColor: Colors.transparent),
+      body: Stack(children: [
+        const Positioned.fill(child: PaperBackdrop()),
+        if (wide)
+          Row(children: [
+            const Expanded(child: _BrandPanel()),
+            Expanded(child: scroll),
+          ])
+        else
+          scroll,
+      ]),
+    );
+  }
+}
+
+/// Left half of the wide sign-in layout: ink-teal panel with the brand.
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel();
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.xl + 4),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF168276), Color(0xFF083E39)],
+        ),
+      ),
+      child: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const BrandLogo(size: 112),
+          const SizedBox(height: Space.xl),
+          Theme(
+            data: NoemtTheme.dark(),
+            child: const BrandWordmark(size: 44),
+          ),
+        ]),
       ),
     );
   }
