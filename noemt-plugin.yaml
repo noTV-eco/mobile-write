@@ -1,0 +1,14 @@
+id: mobile-write
+name: Write Mobile & Tablet
+kind: client
+version: 1.0.0
+repo: https://git.noemt.dev/noemt/mobile-write.git
+description: Flutter Android and iOS phone/tablet handwriting notes app (pressure-sensitive pen, notebooks, PDF annotation, audio synced to ink, handwriting recognition) that syncs with noemt Write.
+requires:
+  - sso
+  - write
+  - design
+optional: []
+runtime:
+  type: flutter
+provides: {}
