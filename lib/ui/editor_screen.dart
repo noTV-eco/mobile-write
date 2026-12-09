@@ -18,12 +18,14 @@ import '../editor/tools.dart';
 import '../export/exporter.dart';
 import '../ink/model.dart';
 import '../ink/render.dart';
+import '../l10n/app_strings.dart';
 import '../l10n/l10n.dart';
 import '../pdf/pdf_engine.dart';
 import '../recognition/recognizer.dart';
 import '../theme.dart';
 import 'image_crop.dart';
 import 'page_sidebar.dart';
+import 'paper.dart';
 import 'presentation_screen.dart';
 import 'sheets.dart';
 import 'state_views.dart';
@@ -170,12 +172,16 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       context: context,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
+          SheetTitle(s.tr('move_to_notebook')),
           for (final nb in all)
             ListTile(
-              leading: Icon(Icons.menu_book_rounded, color: parseHexColor(nb.cover?.startsWith('#') == true ? nb.cover! : '#5B6170')),
-              title: Text(nb.title),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.xl),
+              leading: SizedBox(width: 30, height: 40, child: NotebookCover(color: coverColorOf(nb.cover), compact: true, favorite: nb.favorite)),
+              title: Text(nb.title.isEmpty ? s.tr('untitled') : nb.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: nb.subject.isEmpty ? null : Text(nb.subject),
               onTap: () => Navigator.pop(ctx, nb),
             ),
+          const SizedBox(height: Space.md),
         ]),
       ),
     );
@@ -212,11 +218,13 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     final source = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(s.tr('camera')), onTap: () => Navigator.pop(ctx, 'camera')),
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(s.tr('gallery')), onTap: () => Navigator.pop(ctx, 'gallery')),
-          ListTile(leading: const Icon(Icons.note_add_outlined), title: Text(s.tr('image_as_page')), onTap: () => Navigator.pop(ctx, 'page')),
-          ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(s.tr('insert_pdf_pages')), onTap: () => Navigator.pop(ctx, 'pdf')),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SheetTitle(s.tr('insert_image')),
+          SheetAction(icon: Icons.photo_camera_outlined, title: s.tr('camera'), onTap: () => Navigator.pop(ctx, 'camera')),
+          SheetAction(icon: Icons.photo_library_outlined, title: s.tr('gallery'), onTap: () => Navigator.pop(ctx, 'gallery')),
+          SheetAction(icon: Icons.note_add_outlined, color: Theme.of(ctx).colorScheme.secondary, title: s.tr('image_as_page'), onTap: () => Navigator.pop(ctx, 'page')),
+          SheetAction(icon: Icons.picture_as_pdf_outlined, color: Theme.of(ctx).colorScheme.error, title: s.tr('insert_pdf_pages'), onTap: () => Navigator.pop(ctx, 'pdf')),
+          const SizedBox(height: Space.md),
         ]),
       ),
     );
@@ -283,8 +291,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.xl),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.tr('insert_sticker'), style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: Space.md),
+          SheetTitle(s.tr('insert_sticker'), padding: const EdgeInsets.fromLTRB(Space.sm, 0, Space.sm, Space.md)),
           Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
             for (final e in stickers.entries)
               Tooltip(
@@ -423,10 +430,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       context: context,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          Padding(padding: const EdgeInsets.all(Space.lg), child: Text(s.tr('recordings'), style: Theme.of(ctx).textTheme.titleLarge)),
+          SheetTitle(s.tr('recordings')),
           for (final r in recs)
             ListTile(
-              leading: const Icon(Icons.graphic_eq_rounded),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.xl),
+              leading: const IconTile(icon: Icons.graphic_eq_rounded),
               title: Text(_timeOf(r.startedAt)),
               subtitle: Text(s.tr('segments', {'count': r.marks.length})),
               trailing: const Icon(Icons.play_arrow_rounded),
@@ -472,6 +480,14 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 
   // ------------------------------------------------------------------- UI
+  void _openPages(BuildContext ctx, bool wide) {
+    if (wide) {
+      setState(() => _sidebar = !_sidebar);
+    } else {
+      Scaffold.of(ctx).openDrawer();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -484,7 +500,6 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
           return Scaffold(appBar: AppBar(), body: StatusView.error(strings: s, onRetry: c.load));
         }
         final floating = sv.settings.palettefloating && wide;
-        final palette = ToolPalette(tools: tools, settings: sv.settings, onInsertImage: _insertImage, onInsertSticker: _insertSticker);
         return CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.keyZ, control: true): c.undo,
@@ -497,39 +512,28 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             child: Scaffold(
               backgroundColor: context.desk,
               appBar: _appBar(s, wide),
-              body: !c.loaded
-                  ? const Center(child: CircularProgressIndicator())
-                  : SafeArea(
-                      top: false,
-                      child: Column(
-                        children: [
-                          if (!floating)
-                            Material(
-                              color: Theme.of(context).colorScheme.surface,
-                              elevation: 1,
-                              child: SizedBox(height: 56, width: double.infinity, child: palette),
-                            ),
-                          Expanded(
-                            child: Row(
-                              children: [
-                                if (_sidebar && wide) ...[
-                                  PageSidebar(controller: c, onJump: (id) => canvas?.jumpToPage(id), onAction: _pageAction),
-                                  const VerticalDivider(width: 1),
-                                ],
-                                Expanded(child: _canvasArea(s, floating, palette)),
-                              ],
-                            ),
-                          ),
-                        ],
+              body: AnimatedSwitcher(
+                duration: Motion.medium,
+                child: !c.loaded
+                    ? const Center(key: ValueKey('loading'), child: InkLoader())
+                    : SafeArea(
+                        key: const ValueKey('loaded'),
+                        top: false,
+                        child: Row(
+                          children: [
+                            if (_sidebar && wide) PageSidebar(controller: c, onJump: (id) => canvas?.jumpToPage(id), onAction: _pageAction),
+                            Expanded(child: _canvasArea(s, floating, wide)),
+                          ],
+                        ),
                       ),
-                    ),
+              ),
               drawer: !wide && c.loaded
                   ? Drawer(
-                      width: 200,
+                      width: 216,
                       child: SafeArea(
                         child: PageSidebar(
                           controller: c,
-                          width: 200,
+                          width: 216,
                           onJump: (id) {
                             Navigator.pop(context);
                             canvas?.jumpToPage(id);
@@ -549,8 +553,10 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _canvasArea(dynamic s, bool floating, Widget palette) {
+  Widget _canvasArea(AppStrings s, bool floating, bool wide) {
     final audio = sv.audio;
+    final recording = audio.state != RecorderState.idle;
+    final playing = !recording && audio.playing != null;
     return Stack(
       children: [
         Positioned.fill(
@@ -564,29 +570,55 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
             onViewportChanged: () => setState(() {}),
           ),
         ),
+        // Page indicator and audio controls float at the top of the desk.
         Positioned(
+          left: Space.md,
           right: Space.md,
-          bottom: (audio.state != RecorderState.idle || audio.playing != null ? 84 : Space.md),
-          child: IgnorePointer(
-            child: AnimatedOpacity(
+          top: Space.md,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedSwitcher(
               duration: Motion.medium,
-              opacity: c.pageIds.length > 1 ? 1 : 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(Radii.lg)),
-                child: Text('${c.activeIndex + 1} / ${c.pageIds.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: child),
+              ),
+              child: recording
+                  ? Padding(
+                      key: const ValueKey('rec'),
+                      padding: const EdgeInsets.only(bottom: Space.sm),
+                      child: _RecordBar(audio: audio, onStop: _stopRecording),
+                    )
+                  : playing
+                  ? Padding(key: const ValueKey('play'), padding: const EdgeInsets.only(bottom: Space.sm), child: _PlayBar(audio: audio))
+                  : const SizedBox(key: ValueKey('none'), width: double.infinity),
+            ),
+            Builder(builder: (ctx) => _PagePill(index: c.activeIndex, count: c.pageIds.length, onTap: () => _openPages(ctx, wide))),
+          ]),
+        ),
+        if (floating)
+          _floatingPalette()
+        else
+          Positioned(
+            left: Space.md,
+            right: Space.md,
+            bottom: Space.md,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _PaletteShell(
+                  child: SizedBox(
+                    height: 60,
+                    child: ToolPalette(tools: tools, settings: sv.settings, onInsertImage: _insertImage, onInsertSticker: _insertSticker),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        if (floating) _floatingPalette(palette),
-        if (audio.state != RecorderState.idle) Positioned(left: 0, right: 0, bottom: 0, child: _RecordBar(audio: audio, onStop: _stopRecording)),
-        if (audio.state == RecorderState.idle && audio.playing != null) Positioned(left: 0, right: 0, bottom: 0, child: _PlayBar(audio: audio)),
       ],
     );
   }
 
-  Widget _floatingPalette(Widget palette) {
+  Widget _floatingPalette() {
     return LayoutBuilder(builder: (context, box) {
       final settings = sv.settings;
       final pos = _paletteDrag ?? settings.paletteOffset ?? Offset(box.maxWidth / 2 - 200, 12);
@@ -615,7 +647,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         },
         child: Tooltip(
           message: context.s.tr('move_palette'),
-          child: const SizedBox(width: 40, height: 48, child: Icon(Icons.drag_indicator_rounded)),
+          child: SizedBox(
+            width: vertical ? 48 : 36,
+            height: vertical ? 36 : 48,
+            child: Icon(Icons.drag_indicator_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
         ),
       );
       return AnimatedPositioned(
@@ -625,12 +661,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         top: top,
         width: w,
         height: h,
-        child: Material(
-          elevation: 8,
-          shadowColor: Colors.black45,
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          clipBehavior: Clip.antiAlias,
+        child: _PaletteShell(
           child: ToolPalette(
             tools: tools,
             settings: sv.settings,
@@ -644,61 +675,90 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     });
   }
 
-  PreferredSizeWidget _appBar(dynamic s, bool wide) {
+  PreferredSizeWidget _appBar(AppStrings s, bool wide) {
     final recording = sv.audio.state != RecorderState.idle;
+    final cs = Theme.of(context).colorScheme;
+    final title = c.notebook.title.isEmpty ? s.tr('untitled') : c.notebook.title;
+    Widget chip = SizedBox(width: 22, height: 30, child: NotebookCover(color: coverColorOf(c.notebook.cover), compact: true, elevated: false));
+    if (!widget.embedded) chip = Hero(tag: 'cover-${c.notebook.id}', child: chip);
     return AppBar(
+      backgroundColor: context.desk,
       automaticallyImplyLeading: false,
       leading: widget.embedded
           ? (wide ? null : IconButton(tooltip: s.tr('back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: widget.onClose))
           : IconButton(tooltip: s.tr('back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.maybePop(context)),
-      titleSpacing: widget.embedded ? Space.lg : 0,
-      title: InkWell(
-        onTap: _rename,
-        borderRadius: BorderRadius.circular(Radii.xs),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: Text(c.notebook.title.isEmpty ? s.tr('untitled') : c.notebook.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      titleSpacing: widget.embedded && wide ? Space.lg : 0,
+      title: Tooltip(
+        message: s.tr('rename'),
+        child: InkWell(
+          onTap: _rename,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.sm, horizontal: Space.xs),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              chip,
+              const SizedBox(width: Space.md),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NoemtTheme.serif(Theme.of(context).textTheme.titleLarge).copyWith(fontSize: 19, color: cs.onSurface),
+                ),
+              ),
+            ]),
+          ),
         ),
       ),
       actions: [
-        Builder(
-          builder: (ctx) => IconButton(
+        if (wide)
+          IconButton(
             tooltip: s.tr('pages'),
             icon: Icon(_sidebar ? Icons.view_sidebar_rounded : Icons.view_sidebar_outlined),
-            onPressed: () => wide ? setState(() => _sidebar = !_sidebar) : Scaffold.of(ctx).openDrawer(),
+            onPressed: () => setState(() => _sidebar = !_sidebar),
           ),
-        ),
-        IconButton(tooltip: s.tr('undo'), icon: const Icon(Icons.undo_rounded), onPressed: c.canUndo ? c.undo : null),
-        IconButton(tooltip: s.tr('redo'), icon: const Icon(Icons.redo_rounded), onPressed: c.canRedo ? c.redo : null),
-        IconButton(
-          tooltip: recording ? s.tr('stop_recording') : s.tr('record'),
-          icon: Icon(recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded, color: recording ? Theme.of(context).colorScheme.error : null),
-          onPressed: _record,
-        ),
+        _UndoRedo(controller: c),
+        if (wide || recording)
+          IconButton(
+            tooltip: recording ? s.tr('stop_recording') : s.tr('record'),
+            icon: Icon(recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded, color: recording ? cs.error : null),
+            onPressed: _record,
+          ),
         if (wide) IconButton(tooltip: s.tr('add_page'), icon: const Icon(Icons.note_add_outlined), onPressed: () async => _jumpSoon(await c.addPage())),
         if (wide) const SyncStatusButton(),
-        PopupMenuButton<String>(
-          tooltip: s.tr('more'),
-          onSelected: _menu,
-          itemBuilder: (_) => [
-            if (!wide) _item('add_page', Icons.note_add_outlined, s.tr('add_page')),
-            _item('paper', Icons.grid_on_rounded, s.tr('paper')),
-            _item('recordings', Icons.graphic_eq_rounded, s.tr('recordings')),
-            _item('present', Icons.slideshow_rounded, s.tr('present')),
-            const PopupMenuDivider(),
-            _item('select_all', Icons.select_all_rounded, s.tr('select_all')),
-            _item('paste', Icons.content_paste_rounded, s.tr('paste')),
-            _item('tape_show', Icons.visibility_outlined, s.tr('tape_reveal_all')),
-            _item('tape_hide', Icons.visibility_off_outlined, s.tr('tape_hide_all')),
-            _item('fit', Icons.fit_screen_rounded, s.tr('fit_width')),
-            if (wide) _item('float', sv.settings.palettefloating ? Icons.dock_rounded : Icons.picture_in_picture_alt_rounded, sv.settings.palettefloating ? s.tr('dock_palette') : s.tr('float_palette')),
-            const PopupMenuDivider(),
-            _item('pdf', Icons.picture_as_pdf_outlined, s.tr('export_pdf')),
-            _item('png', Icons.image_outlined, s.tr('export_png')),
-            _item('zip', Icons.folder_zip_outlined, s.tr('export_zip')),
-            _item('print', Icons.print_outlined, s.tr('print')),
-          ],
+        Builder(
+          builder: (ctx) => PopupMenuButton<String>(
+            tooltip: s.tr('more'),
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (v) => v == 'pages' ? Scaffold.of(ctx).openDrawer() : _menu(v),
+            itemBuilder: (_) => [
+              if (!wide) _item('pages', Icons.view_sidebar_outlined, s.tr('pages')),
+              if (!wide) _item('add_page', Icons.note_add_outlined, s.tr('add_page')),
+              if (!wide && !recording) _item('record', Icons.mic_none_rounded, s.tr('record')),
+              _item('paper', Icons.grid_on_rounded, s.tr('paper')),
+              _item('recordings', Icons.graphic_eq_rounded, s.tr('recordings')),
+              _item('present', Icons.slideshow_rounded, s.tr('present')),
+              const PopupMenuDivider(),
+              _item('select_all', Icons.select_all_rounded, s.tr('select_all')),
+              _item('paste', Icons.content_paste_rounded, s.tr('paste')),
+              _item('tape_show', Icons.visibility_outlined, s.tr('tape_reveal_all')),
+              _item('tape_hide', Icons.visibility_off_outlined, s.tr('tape_hide_all')),
+              _item('fit', Icons.fit_screen_rounded, s.tr('fit_width')),
+              if (wide)
+                _item(
+                  'float',
+                  sv.settings.palettefloating ? Icons.dock_rounded : Icons.picture_in_picture_alt_rounded,
+                  sv.settings.palettefloating ? s.tr('dock_palette') : s.tr('float_palette'),
+                ),
+              const PopupMenuDivider(),
+              _item('pdf', Icons.picture_as_pdf_outlined, s.tr('export_pdf')),
+              _item('png', Icons.image_outlined, s.tr('export_png')),
+              _item('zip', Icons.folder_zip_outlined, s.tr('export_zip')),
+              _item('print', Icons.print_outlined, s.tr('print')),
+            ],
+          ),
         ),
+        const SizedBox(width: Space.xs),
       ],
     );
   }
@@ -713,6 +773,8 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         _jumpSoon(await c.addPage());
       case 'paper':
         await _paper();
+      case 'record':
+        await _record();
       case 'recordings':
         await _recordings();
       case 'present':
@@ -743,6 +805,110 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 }
 
+/// Rounded floating surface for the tool palette.
+class _PaletteShell extends StatelessWidget {
+  const _PaletteShell({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.lg + 2),
+        boxShadow: context.palette.lift(1.3),
+      ),
+      child: Material(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(Radii.lg + 2),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Undo and redo joined in one pill.
+class _UndoRedo extends StatelessWidget {
+  const _UndoRedo({required this.controller});
+  final EditorController controller;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: Space.xs),
+      decoration: BoxDecoration(color: cs.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(Radii.lg)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: s.tr('undo'), icon: const Icon(Icons.undo_rounded), onPressed: controller.canUndo ? controller.undo : null),
+        IconButton(tooltip: s.tr('redo'), icon: const Icon(Icons.redo_rounded), onPressed: controller.canRedo ? controller.redo : null),
+      ]),
+    );
+  }
+}
+
+/// "2 / 5" tag at the top of the desk; opens the page overview.
+class _PagePill extends StatelessWidget {
+  const _PagePill({required this.index, required this.count, required this.onTap});
+  final int index, count;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Semantics(
+      button: true,
+      label: '${s.tr('pages')}: ${s.tr('page_n', {'page': index + 1})} / $count',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.lg), boxShadow: context.palette.lift(0.5)),
+        child: Material(
+          color: cs.surface.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(Radii.lg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Space.md, 6, Space.sm, 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.auto_stories_outlined, size: 16, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(
+                  '${index + 1} / $count',
+                  style: theme.textTheme.labelLarge?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]),
+                ),
+                Icon(Icons.expand_more_rounded, size: 18, color: cs.onSurfaceVariant),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating pill used by the recorder and the player.
+class _AudioPill extends StatelessWidget {
+  const _AudioPill({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.xl), boxShadow: context.palette.lift(1.2)),
+        child: Material(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(Radii.xl),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(height: 56, child: Row(children: children)),
+        ),
+      ),
+    );
+  }
+}
+
 class _RecordBar extends StatelessWidget {
   const _RecordBar({required this.audio, required this.onStop});
   final AudioController audio;
@@ -753,36 +919,83 @@ class _RecordBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final paused = audio.state == RecorderState.paused;
     String fmt(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-    return Material(
-      elevation: 8,
-      color: cs.surface,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(children: [
-            const SizedBox(width: Space.lg),
-            Icon(Icons.fiber_manual_record_rounded, color: paused ? cs.onSurfaceVariant : cs.error),
-            const SizedBox(width: Space.sm),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  '${paused ? s.tr('recording_paused') : s.tr('recording')} · ${fmt(audio.elapsed)}',
-                  style: Theme.of(context).textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: paused ? s.tr('resume') : s.tr('pause'),
-              icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-              onPressed: paused ? audio.resume : audio.pause,
-            ),
-            IconButton(tooltip: s.tr('stop_recording'), icon: const Icon(Icons.stop_rounded), onPressed: onStop),
-            const SizedBox(width: Space.sm),
-          ]),
+    return _AudioPill(children: [
+      const SizedBox(width: Space.lg),
+      _RecDot(active: !paused),
+      const SizedBox(width: Space.md),
+      Expanded(
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            '${paused ? s.tr('recording_paused') : s.tr('recording')} · ${fmt(audio.elapsed)}',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
+      ),
+      IconButton(
+        tooltip: paused ? s.tr('resume') : s.tr('pause'),
+        icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+        onPressed: paused ? audio.resume : audio.pause,
+      ),
+      IconButton.filledTonal(
+        tooltip: s.tr('stop_recording'),
+        style: IconButton.styleFrom(backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer),
+        icon: const Icon(Icons.stop_rounded),
+        onPressed: onStop,
+      ),
+      const SizedBox(width: Space.xs),
+    ]);
+  }
+}
+
+/// Recording indicator that breathes while recording.
+class _RecDot extends StatefulWidget {
+  const _RecDot({required this.active});
+  final bool active;
+  @override
+  State<_RecDot> createState() => _RecDotState();
+}
+
+class _RecDotState extends State<_RecDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_RecDot old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.active && !MediaQuery.of(context).disableAnimations) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return FadeTransition(
+      opacity: Tween(begin: 0.35, end: 1.0).animate(_c),
+      child: Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(color: widget.active ? cs.error : cs.onSurfaceVariant, shape: BoxShape.circle),
       ),
     );
   }
@@ -794,44 +1007,37 @@ class _PlayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final total = audio.duration.inMilliseconds.toDouble();
     final pos = audio.position.inMilliseconds.toDouble().clamp(0.0, math.max(1.0, total.toDouble())).toDouble();
     String fmt(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-    return Material(
-      elevation: 8,
-      color: cs.surface,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(children: [
-            IconButton(
-              tooltip: audio.isPlaying ? s.tr('pause') : s.tr('play'),
-              icon: Icon(audio.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-              onPressed: audio.togglePlay,
-            ),
-            Text(fmt(audio.position), style: Theme.of(context).textTheme.labelMedium),
-            Expanded(
-              child: Slider(
-                value: pos,
-                max: math.max(1.0, total.toDouble()),
-                onChanged: (v) => audio.seek(Duration(milliseconds: v.round())),
-                semanticFormatterCallback: (v) => fmt(Duration(milliseconds: v.round())),
-              ),
-            ),
-            Text(fmt(audio.duration), style: Theme.of(context).textTheme.labelMedium),
-            PopupMenuButton<double>(
-              tooltip: s.tr('speed'),
-              initialValue: audio.speed,
-              onSelected: audio.setSpeed,
-              itemBuilder: (_) => [for (final v in const [0.75, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: v, child: Text('${v}x'))],
-              child: SizedBox(width: 56, height: 48, child: Center(child: Text('${audio.speed}x', style: const TextStyle(fontWeight: FontWeight.w700)))),
-            ),
-            IconButton(tooltip: s.tr('close_player'), icon: const Icon(Icons.close_rounded), onPressed: audio.closePlayer),
-          ]),
+    const tab = [ui.FontFeature.tabularFigures()];
+    return _AudioPill(children: [
+      const SizedBox(width: Space.xs),
+      IconButton.filled(
+        tooltip: audio.isPlaying ? s.tr('pause') : s.tr('play'),
+        icon: Icon(audio.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+        onPressed: audio.togglePlay,
+      ),
+      const SizedBox(width: Space.xs),
+      Text(fmt(audio.position), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
+      Expanded(
+        child: Slider(
+          value: pos,
+          max: math.max(1.0, total.toDouble()),
+          onChanged: (v) => audio.seek(Duration(milliseconds: v.round())),
+          semanticFormatterCallback: (v) => fmt(Duration(milliseconds: v.round())),
         ),
       ),
-    );
+      Text(fmt(audio.duration), style: tt.labelMedium?.copyWith(fontFeatures: tab)),
+      PopupMenuButton<double>(
+        tooltip: s.tr('speed'),
+        initialValue: audio.speed,
+        onSelected: audio.setSpeed,
+        itemBuilder: (_) => [for (final v in const [0.75, 1.0, 1.25, 1.5, 2.0]) PopupMenuItem(value: v, child: Text('${v}x'))],
+        child: SizedBox(width: 52, height: 48, child: Center(child: Text('${audio.speed}x', style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)))),
+      ),
+      IconButton(tooltip: s.tr('close_player'), icon: const Icon(Icons.close_rounded), onPressed: audio.closePlayer),
+    ]);
   }
 }

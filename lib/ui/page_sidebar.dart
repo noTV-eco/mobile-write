@@ -25,14 +25,22 @@ class PageSidebar extends StatelessWidget {
         final ids = controller.pageIds;
         return Container(
           width: width,
-          color: cs.surface,
+          decoration: BoxDecoration(
+            color: cs.surface,
+            border: Border(right: BorderSide(color: cs.outlineVariant)),
+          ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.xs, 0),
+                padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.xs, Space.xs),
                 child: Row(children: [
-                  Expanded(child: Text(s.tr('pages_count', {'count': ids.length}), style: Theme.of(context).textTheme.titleSmall)),
-                  IconButton(
+                  Expanded(
+                    child: Text(
+                      s.tr('pages_count', {'count': ids.length}),
+                      style: NoemtTheme.serif(Theme.of(context).textTheme.titleMedium).copyWith(fontSize: 17),
+                    ),
+                  ),
+                  IconButton.filledTonal(
                     tooltip: s.tr('add_page'),
                     icon: const Icon(Icons.add_rounded),
                     onPressed: () => onAction(controller.activePageId ?? ids.last, PageAction.addAfter),
@@ -66,10 +74,12 @@ class PageSidebar extends StatelessWidget {
                               children: [
                                 AspectRatio(
                                   aspectRatio: aspect,
-                                  child: Container(
+                                  child: AnimatedContainer(
+                                    duration: Motion.fast,
                                     decoration: BoxDecoration(
-                                      border: Border.all(color: active ? cs.primary : cs.outlineVariant, width: active ? 2.5 : 1),
                                       borderRadius: BorderRadius.circular(Radii.xs),
+                                      border: Border.all(color: active ? cs.primary : cs.outlineVariant.withValues(alpha: 0.6), width: active ? 2.5 : 1),
+                                      boxShadow: context.palette.lift(active ? 0.8 : 0.4),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: PageThumbnail(pageId: id, width: width, version: m?.updatedAt ?? '', fit: BoxFit.cover),
@@ -77,16 +87,29 @@ class PageSidebar extends StatelessWidget {
                                 ),
                                 Row(
                                   children: [
+                                    const SizedBox(width: 40),
                                     Expanded(
-                                      child: Text(
-                                        '${i + 1}',
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: active ? FontWeight.w700 : null),
+                                      child: Center(
+                                        child: AnimatedContainer(
+                                          duration: Motion.fast,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: active ? cs.primary : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(Radii.sm),
+                                          ),
+                                          child: Text(
+                                            '${i + 1}',
+                                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: active ? cs.onPrimary : cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                     PopupMenuButton<PageAction>(
                                       tooltip: s.tr('page_actions'),
-                                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                                      icon: Icon(Icons.more_horiz_rounded, size: 20, color: cs.onSurfaceVariant),
                                       onSelected: (a) => onAction(id, a),
                                       itemBuilder: (_) => [
                                         PopupMenuItem(value: PageAction.addAfter, child: Text(s.tr('add_page_after'))),

@@ -11,6 +11,7 @@ import '../ink/model.dart';
 import '../ink/render.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
+import 'paper.dart';
 import 'sheets.dart';
 
 const paletteTools = [
@@ -93,7 +94,7 @@ class ToolPalette extends StatelessWidget {
         ];
         return SingleChildScrollView(
           scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-          padding: const EdgeInsets.all(Space.xs),
+          padding: const EdgeInsets.all(Space.xs + 2),
           child: vertical ? Column(mainAxisSize: MainAxisSize.min, children: items) : Row(mainAxisSize: MainAxisSize.min, children: items),
         );
       },
@@ -101,10 +102,10 @@ class ToolPalette extends StatelessWidget {
   }
 
   Widget _divider(ColorScheme cs) => Padding(
-    padding: const EdgeInsets.all(Space.xs),
+    padding: EdgeInsets.symmetric(horizontal: vertical ? 0 : Space.xs + 2, vertical: vertical ? Space.xs + 2 : 0),
     child: SizedBox(
-      width: vertical ? 28 : 1,
-      height: vertical ? 1 : 28,
+      width: vertical ? 24 : 1,
+      height: vertical ? 1 : 24,
       child: ColoredBox(color: cs.outlineVariant),
     ),
   );
@@ -146,23 +147,38 @@ class _ToolButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          borderRadius: BorderRadius.circular(Radii.md),
           child: AnimatedContainer(
             duration: Motion.fast,
+            curve: Motion.curve,
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: selected ? cs.primary.withValues(alpha: 0.14) : Colors.transparent,
-              borderRadius: BorderRadius.circular(Radii.sm),
+              color: selected ? cs.primaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(Radii.md),
             ),
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(icon, color: selected ? cs.primary : cs.onSurface),
+                AnimatedSlide(
+                  duration: Motion.fast,
+                  curve: Motion.curve,
+                  offset: Offset(0, selected && tint != null ? -0.08 : 0),
+                  child: Icon(icon, color: selected ? cs.onPrimaryContainer : cs.onSurface.withValues(alpha: 0.82)),
+                ),
                 if (tint != null)
                   Positioned(
                     bottom: 6,
-                    child: Container(width: 14, height: 3, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(2))),
+                    child: AnimatedContainer(
+                      duration: Motion.fast,
+                      width: selected ? 18 : 12,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(2),
+                        border: tint!.computeLuminance() > 0.85 ? Border.all(color: cs.outline, width: 0.5) : null,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -190,17 +206,25 @@ class _ColorButton extends StatelessWidget {
         onTap: onTap,
         radius: 24,
         child: SizedBox(
-          width: 44,
+          width: 40,
           height: 48,
           child: Center(
             child: AnimatedContainer(
               duration: Motion.fast,
-              width: selected ? 28 : 22,
-              height: selected ? 28 : 22,
+              curve: Motion.curve,
+              width: 30,
+              height: 30,
+              padding: EdgeInsets.all(selected ? 3 : 0),
               decoration: BoxDecoration(
-                color: parseHexColor(color),
                 shape: BoxShape.circle,
-                border: Border.all(color: selected ? cs.primary : cs.outlineVariant, width: selected ? 3 : 1),
+                border: Border.all(color: selected ? cs.primary : Colors.transparent, width: 2),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: parseHexColor(color),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cs.onSurface.withValues(alpha: 0.14)),
+                ),
               ),
             ),
           ),
@@ -229,13 +253,13 @@ class _FavouriteButton extends StatelessWidget {
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          borderRadius: BorderRadius.circular(Radii.md),
           child: Container(
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: selected ? cs.primary.withValues(alpha: 0.12) : null,
-              borderRadius: BorderRadius.circular(Radii.sm),
+              color: selected ? cs.primaryContainer : null,
+              borderRadius: BorderRadius.circular(Radii.md),
             ),
             child: Center(
               child: Container(
@@ -269,16 +293,21 @@ class _ToolOptions extends StatelessWidget {
     final s = context.s;
     final theme = Theme.of(context);
     final t = tools.tool;
-    final children = <Widget>[Text(s.tr(t.labelKey), style: theme.textTheme.titleLarge), const SizedBox(height: Space.md)];
+    final children = <Widget>[
+      Row(children: [
+        IconTile(icon: t.icon, size: 44),
+        const SizedBox(width: Space.md),
+        Expanded(child: Semantics(header: true, child: Text(s.tr(t.labelKey), style: theme.textTheme.headlineSmall))),
+      ]),
+      const SizedBox(height: Space.lg),
+    ];
     if (t.isInk || t == EditorTool.text) {
       final palette = tools.inkTool() == 'highlighter' ? highlighterPalette : inkPalette;
       children.addAll([
-        Text(s.tr('color'), style: theme.textTheme.titleSmall),
-        const SizedBox(height: Space.sm),
+        SectionLabel(s.tr('color'), padding: const EdgeInsets.only(bottom: Space.xs)),
         ColorDots(colors: palette, selected: tools.color, onSelect: tools.setColor),
         const SizedBox(height: Space.lg),
-        Text(s.tr('stroke_width'), style: theme.textTheme.titleSmall),
-        const SizedBox(height: Space.sm),
+        SectionLabel(s.tr('stroke_width'), padding: const EdgeInsets.only(bottom: Space.sm)),
         Wrap(
           spacing: Space.sm,
           children: [
@@ -318,7 +347,7 @@ class _ToolOptions extends StatelessWidget {
           onSelectionChanged: (v) => tools.setEraserMode(v.first),
         ),
         const SizedBox(height: Space.lg),
-        Text(s.tr('eraser_size'), style: theme.textTheme.titleSmall),
+        SectionLabel(s.tr('eraser_size'), padding: const EdgeInsets.only(bottom: Space.xs)),
         Slider(min: 4, max: 60, divisions: 28, value: tools.eraserSize, label: tools.eraserSize.round().toString(), onChanged: tools.setEraserSize),
       ]);
     } else if (t == EditorTool.lasso) {
@@ -345,11 +374,38 @@ class _Preview extends StatelessWidget {
   final ToolState tools;
   @override
   Widget build(BuildContext context) => Container(
-    height: 64,
-    margin: const EdgeInsets.only(top: Space.sm),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.sm), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
-    child: CustomPaint(painter: _PreviewPainter(tools.inkTool(), tools.color, tools.width, tools.alpha)),
+    height: 76,
+    margin: const EdgeInsets.only(top: Space.md),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFEFA),
+      borderRadius: BorderRadius.circular(Radii.md),
+      boxShadow: context.palette.lift(0.5),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: CustomPaint(
+      painter: _RulesPainter(),
+      foregroundPainter: _PreviewPainter(tools.inkTool(), tools.color, tools.width, tools.alpha),
+    ),
   );
+}
+
+/// Faint ruled lines behind the stroke preview.
+class _RulesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = const Color(0xFFD5E1EA)
+      ..strokeWidth = 1;
+    for (var y = 18.0; y < size.height; y += 18) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+    canvas.drawLine(const Offset(28, 0), Offset(28, size.height), Paint()
+      ..color = const Color(0x55D43C52)
+      ..strokeWidth = 1.2);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 class _PreviewPainter extends CustomPainter {

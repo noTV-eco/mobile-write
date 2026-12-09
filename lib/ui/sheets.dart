@@ -5,6 +5,7 @@ import '../data/library.dart';
 import '../ink/model.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
+import 'paper.dart';
 import 'thumbnails.dart';
 
 const paperColors = ['#FFFFFF', '#FBF6EA', '#FFF8D6', '#EEF4FB', '#F1F7EE', '#2B2D33', '#151619'];
@@ -15,10 +16,8 @@ class NewNotebookResult {
   final PaperSize size;
 }
 
-Widget _sectionTitle(BuildContext context, String text) => Padding(
-  padding: const EdgeInsets.fromLTRB(0, Space.lg, 0, Space.sm),
-  child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-);
+Widget _sectionTitle(BuildContext context, String text) =>
+    SectionLabel(text, padding: const EdgeInsets.fromLTRB(0, Space.xl, 0, Space.sm));
 
 class ColorDots extends StatelessWidget {
   const ColorDots({super.key, required this.colors, required this.selected, required this.onSelect, this.labelKey = 'color'});
@@ -31,8 +30,8 @@ class ColorDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Wrap(
-      spacing: Space.xs,
-      runSpacing: Space.xs,
+      spacing: 2,
+      runSpacing: 2,
       children: [
         for (final c in colors)
           Semantics(
@@ -48,14 +47,24 @@ class ColorDots extends StatelessWidget {
                 child: Center(
                   child: AnimatedContainer(
                     duration: Motion.fast,
-                    width: c == selected ? 36 : 30,
-                    height: c == selected ? 36 : 30,
+                    curve: Motion.curve,
+                    width: 40,
+                    height: 40,
+                    padding: EdgeInsets.all(c == selected ? 4 : 3),
                     decoration: BoxDecoration(
-                      color: parseHexColor(c),
                       shape: BoxShape.circle,
-                      border: Border.all(color: c == selected ? cs.primary : cs.outlineVariant, width: c == selected ? 3 : 1),
+                      border: Border.all(color: c == selected ? cs.primary : Colors.transparent, width: 2.5),
                     ),
-                    child: c == selected ? Icon(Icons.check_rounded, size: 18, color: parseHexColor(c).computeLuminance() > 0.5 ? Colors.black87 : Colors.white) : null,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: parseHexColor(c),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: cs.onSurface.withValues(alpha: 0.14)),
+                      ),
+                      child: c == selected
+                          ? Icon(Icons.check_rounded, size: 16, color: parseHexColor(c).computeLuminance() > 0.5 ? Colors.black87 : Colors.white)
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -75,7 +84,7 @@ class TemplatePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 132,
+      height: 136,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -92,11 +101,15 @@ class TemplatePicker extends StatelessWidget {
                     children: [
                       AnimatedContainer(
                         duration: Motion.fast,
+                        curve: Motion.curve,
                         width: 68,
                         height: 96,
+                        margin: const EdgeInsets.only(top: 4),
+                        transform: Matrix4.translationValues(0, t == selected ? -4 : 0, 0),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(Radii.xs),
                           border: Border.all(color: t == selected ? cs.primary : cs.outlineVariant, width: t == selected ? 2.5 : 1),
+                          boxShadow: t == selected ? context.palette.lift(0.8) : null,
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: TemplatePreview(template: t, color: paperColor),
@@ -109,7 +122,10 @@ class TemplatePicker extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: t == selected ? FontWeight.w700 : null),
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            fontWeight: t == selected ? FontWeight.w700 : FontWeight.w500,
+                            color: t == selected ? cs.primary : cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
@@ -194,15 +210,33 @@ class _NewNotebookSheetState extends State<_NewNotebookSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.tr('new_notebook'), style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: Space.lg),
-            TextField(
-              controller: _title,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: s.tr('title_label'), hintText: s.tr('untitled')),
-              onSubmitted: (_) => _create(),
-            ),
+            SheetTitle(s.tr('new_notebook'), padding: const EdgeInsets.only(bottom: Space.lg)),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              // Live preview of the notebook being created.
+              SizedBox(
+                width: 86,
+                height: 118,
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _title,
+                  builder: (context, v, _) => TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: parseHexColor(cover)),
+                    duration: Motion.medium,
+                    builder: (context, color, _) =>
+                        NotebookCover(color: color ?? parseHexColor(cover), title: v.text.trim().isEmpty ? s.tr('untitled') : v.text.trim()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.lg),
+              Expanded(
+                child: TextField(
+                  controller: _title,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: s.tr('title_label'), hintText: s.tr('untitled')),
+                  onSubmitted: (_) => _create(),
+                ),
+              ),
+            ]),
             if (widget.subjects.isNotEmpty) ...[
               _sectionTitle(context, s.tr('subject')),
               Wrap(
@@ -223,7 +257,12 @@ class _NewNotebookSheetState extends State<_NewNotebookSheet> {
             _sectionTitle(context, s.tr('page_size')),
             SizePicker(selected: size, onSelect: (v) => setState(() => size = v)),
             const SizedBox(height: Space.xl),
-            FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add_rounded), label: Text(s.tr('create'))),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
+              onPressed: _create,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(s.tr('create')),
+            ),
           ],
         ),
       ),
@@ -266,7 +305,7 @@ class _PaperSheetState extends State<_PaperSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s.tr('paper'), style: Theme.of(context).textTheme.titleLarge),
+          SheetTitle(s.tr('paper'), padding: EdgeInsets.zero),
           _sectionTitle(context, s.tr('template')),
           TemplatePicker(selected: template, paperColor: color, onSelect: (t) => setState(() => template = t)),
           _sectionTitle(context, s.tr('paper_color')),
@@ -284,6 +323,7 @@ class _PaperSheetState extends State<_PaperSheet> {
           ),
           const SizedBox(height: Space.md),
           FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const RoundedRectangleBorder(borderRadius: Radii.dogEar)),
             onPressed: () => Navigator.pop(
               context,
               PaperChoice(
