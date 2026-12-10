@@ -1,0 +1,167 @@
+# Builds the app on GitHub-hosted runners (this repo is a read-only mirror of git.noemt.dev; Forgejo Actions is off for it).
+# Android: release APK, signed with the debug key unless the repo secrets ANDROID_KEYSTORE_BASE64,
+#          ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are set (then re-signed with that key).
+# iOS:     unsigned build, packed as Payload/Runner.app in an .ipa for sideloading tools that re-sign it.
+# Tags v* additionally publish a GitHub Release with both files.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  android:
+    name: Android APK
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Install the NDK Flutter expects (Gradle's sdkmanager download fails to unzip it)
+        run: |
+          set -euo pipefail
+          ndk=$(grep -rhoE 'ndkVersion: String = "[0-9.]+"' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main" | grep -oE '[0-9.]+' | head -1)
+          dest="$ANDROID_HOME/ndk/$ndk"
+          if [ -f "$dest/source.properties" ]; then echo "NDK $ndk preinstalled"; exit 0; fi
+          read -r file sha1 < <(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml | python3 -c '
+          import sys, xml.etree.ElementTree as E
+          for p in E.parse(sys.stdin).getroot().iter("remotePackage"):
+              if p.get("path") == "ndk;" + sys.argv[1]:
+                  for a in p.iter("archive"):
+                      if a.findtext("host-os") == "linux":
+                          print(a.findtext("complete/url"), a.findtext("complete/checksum"))' "$ndk")
+          echo "NDK $ndk from $file"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" "https://dl.google.com/android/repository/$file"
+          echo "$sha1  $RUNNER_TEMP/ndk.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
+          sudo mkdir -p "$ANDROID_HOME/ndk" && sudo mv "$RUNNER_TEMP"/ndk/android-ndk-* "$dest"
+          rm -f "$RUNNER_TEMP/ndk.zip"
+          grep -q "Pkg.Revision = $ndk" "$dest/source.properties"
+      - run: flutter build apk --release
+      - name: Sign and name the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            ks="$RUNNER_TEMP/release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            keypass=KEY_PASSWORD; [ -n "$KEY_PASSWORD" ] || keypass=KEYSTORE_PASSWORD
+            "$apksigner" sign --ks "$ks" --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "env:$keypass" --out "$RUNNER_TEMP/signed.apk" "$apk"
+            rm -f "$ks"
+            mv "$RUNNER_TEMP/signed.apk" "$apk"
+            kind=release
+          else
+            echo "::notice::No Android signing secrets set: the APK is signed with the debug key."
+            kind=debugsigned
+          fi
+          "$apksigner" verify "$apk"
+          version=$(sed -n 's/^version: *//p' pubspec.yaml | tr '+' '-')
+          mkdir -p dist
+          mv "$apk" "dist/${GITHUB_REPOSITORY#*/}-${version}-${kind}.apk"
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apk
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+  ios:
+    name: iOS (unsigned)
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack unsigned IPA
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: *//p' pubspec.yaml | tr '+' '-')
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          (cd dist && zip -qry "${GITHUB_REPOSITORY#*/}-${version}-unsigned.ipa" Payload && rm -rf Payload)
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-unsigned-ipa
+          path: dist/*.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

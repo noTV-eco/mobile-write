@@ -29,3 +29,11 @@ flutter build apk --release   # debug-signed; picked up automatically by the dow
 ## Known limitations
 
 Not verified on a real pen device yet; the iOS Swift code is uncompiled; notebook favorite/trash/sort order/default paper are kept locally only (the notes server does not store them yet).
+
+## CI builds and license
+
+GitHub Actions builds this app on every push to `main` (see `.github/workflows/build.yml`): an Android APK (debug-signed unless the
+`ANDROID_KEYSTORE_*` repo secrets are set) and an unsigned iOS `.ipa`, as run artifacts for 30 days and as a GitHub Release for tags `v*`.
+The GitHub repository is a read-only mirror of `git.noemt.dev/noemt/mobile-write`.
+
+Source available, all rights reserved. No license is granted.
