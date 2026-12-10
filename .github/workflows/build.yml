@@ -60,6 +60,10 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Give Gradle the runner's memory (android/gradle.properties is tuned for a small shared server)
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:ReservedCodeCacheSize=512m' 'org.gradle.workers.max=4' > ~/.gradle/gradle.properties
       - run: flutter pub get
       - name: Install the NDK Flutter expects (Gradle's sdkmanager download fails to unzip it)
         run: |
