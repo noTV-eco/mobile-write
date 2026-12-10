@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:noemt_m3e/noemt_m3e.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -47,10 +48,16 @@ class WriteApp extends StatefulWidget {
 class _WriteAppState extends State<WriteApp> {
   AppServices? _sv;
   Object? _error;
+  bool? _themeSignedIn;
+  late final AccountThemeController _theme = AccountThemeController(
+    headers: () => ssoCookieHeaders(_sv?.account.sso.cookie),
+    fallbackSeed: NoemtTheme.accentSeed,
+  );
 
   @override
   void initState() {
     super.initState();
+    _theme.start();
     _load();
   }
 
@@ -58,14 +65,28 @@ class _WriteAppState extends State<WriteApp> {
     setState(() => _error = null);
     try {
       final sv = await widget.loader();
-      if (mounted) setState(() => _sv = sv);
+      if (mounted) {
+        setState(() => _sv = sv);
+        sv.account.addListener(_syncTheme);
+        _syncTheme();
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
   }
 
+  /// Follow the account theme while signed in (Write also works without an account).
+  void _syncTheme() {
+    final signedIn = _sv?.account.signedIn == true;
+    if (signedIn == _themeSignedIn) return;
+    _themeSignedIn = signedIn;
+    signedIn ? _theme.connect() : _theme.disconnect();
+  }
+
   @override
   void dispose() {
+    _sv?.account.removeListener(_syncTheme);
+    _theme.dispose();
     // After the subtree (editor, players) has released the services.
     final sv = _sv;
     if (sv != null) scheduleMicrotask(sv.dispose);
@@ -81,12 +102,12 @@ class _WriteAppState extends State<WriteApp> {
         title: 'noTV Write',
         debugShowCheckedModeBanner: false,
         theme: light,
-        darkTheme: NoemtTheme.dark(),
+        darkTheme: NoemtTheme.dark(_theme.effective),
         themeMode: mode,
         locale: Locale(strings.lang),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const [Locale('en'), Locale('de')],
-        builder: (context, child) => L10n(strings: strings, child: child!),
+        builder: (context, child) => L10n(strings: strings, child: M3eScale.wrap(context, child)),
         home: home,
       );
     }
@@ -94,8 +115,8 @@ class _WriteAppState extends State<WriteApp> {
     if (sv == null) {
       final s = AppStrings.forSessionLanguage(null);
       return app(
-        ThemeMode.system,
-        NoemtTheme.light(),
+        _theme.themeMode,
+        NoemtTheme.light(_theme.effective),
         null,
         _error == null
             ? BrandSplash(label: s.tr('loading'))
@@ -113,16 +134,20 @@ class _WriteAppState extends State<WriteApp> {
     }
     return Services(
       services: sv,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([sv.settings, sv.account]),
+      child: AccountThemeScope(
+        controller: _theme,
+        child: ListenableBuilder(
+        listenable: Listenable.merge([sv.settings, sv.account, _theme]),
         builder: (context, _) {
           final t = sv.settings.theme;
+          final account = _theme.effective;
+          // "System" follows the account's light/dark/auto; light, dark and paper are this device's choice.
           final mode = switch (t) {
-            AppThemeMode.system => ThemeMode.system,
+            AppThemeMode.system => account.themeMode,
             AppThemeMode.dark => ThemeMode.dark,
             _ => ThemeMode.light,
           };
-          final light = t == AppThemeMode.paper ? NoemtTheme.paper() : NoemtTheme.light();
+          final light = t == AppThemeMode.paper ? NoemtTheme.paper(account) : NoemtTheme.light(account);
           return app(
             mode,
             light,
@@ -130,6 +155,7 @@ class _WriteAppState extends State<WriteApp> {
             sv.settings.onboardingDone ? const HomeShell() : const OnboardingScreen(),
           );
         },
+        ),
       ),
     );
   }

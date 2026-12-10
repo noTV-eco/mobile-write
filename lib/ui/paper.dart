@@ -162,7 +162,6 @@ class SectionTab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 3),
               Text(
                 label,
                 maxLines: 1,
@@ -172,7 +171,7 @@ class SectionTab extends StatelessWidget {
                   color: selected ? cs.primary : cs.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               AnimatedContainer(
                 duration: Motion.fast,
                 curve: Motion.curve,

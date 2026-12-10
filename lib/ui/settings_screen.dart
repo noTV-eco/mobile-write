@@ -1,5 +1,6 @@
 // Settings: tools, input, appearance, handwriting recognition, sync, storage.
 import 'package:material_ui/material_ui.dart';
+import 'package:noemt_m3e/noemt_m3e.dart';
 
 import '../app_services.dart';
 import '../data/settings.dart';
@@ -147,6 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _section(context, s.tr('settings_appearance')),
               LineGroup(children: [
                 _ThemePicker(value: st.theme, onChanged: (v) => set((x) => x.theme = v)),
+                if (Services.of(context).account.signedIn) const AppearanceTile(),
                 _switch(s.tr('float_palette'), st.palettefloating, (v) => set((x) => x.palettefloating = v)),
               ]),
               _section(context, s.tr('settings_recognition')),

@@ -1,0 +1,35 @@
+name: noemt_m3e
+description: Material 3 Expressive theme, account theme sync and shared widgets for the noTV Flutter apps.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.12.0
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  dynamic_color: ^2.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: RobotoFlex
+      fonts:
+        - asset: fonts/RobotoFlex-400.ttf
+          weight: 400
+        - asset: fonts/RobotoFlex-500.ttf
+          weight: 500
+        - asset: fonts/RobotoFlex-600.ttf
+          weight: 600
+        - asset: fonts/RobotoFlex-700.ttf
+          weight: 700
+        - asset: fonts/RobotoFlex-800.ttf
+          weight: 800

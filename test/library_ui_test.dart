@@ -21,20 +21,14 @@ void main() {
     }
   });
 
-  test('themes use the system font at normal weights and keep the palette', () {
+  test('themes are Material 3 Expressive with Roboto Flex and keep the palette', () {
     for (final t in [NoemtTheme.light(), NoemtTheme.dark(), NoemtTheme.paper()]) {
+      expect(t.useMaterial3, isTrue);
       expect(t.extension<WritePalette>(), isNotNull);
-      final styles = [t.textTheme.headlineMedium, t.textTheme.titleLarge, t.textTheme.titleMedium, t.textTheme.bodyLarge, t.textTheme.labelLarge];
-      for (final st in styles) {
-        expect(st!.fontFamily, anyOf(isNull, 'Roboto'));
-        expect(st.fontWeight!.value, lessThanOrEqualTo(600));
-        expect(st.letterSpacing ?? 0, inInclusiveRange(-0.2, 0.2));
-      }
+      expect(t.textTheme.bodyLarge!.fontFamily, contains('RobotoFlex'));
     }
-    // The dark ground is a neutral grey, not a tinted near-black.
-    final g = NoemtTheme.dark().scaffoldBackgroundColor;
-    expect((g.r - g.b).abs(), lessThan(0.02));
     expect(NoemtTheme.paper().extension<WritePalette>()!.paperDefault, '#F6F6F4');
+    expect(NoemtTheme.paper().colorScheme.surface, isNot(NoemtTheme.light().colorScheme.surface));
   });
 
   for (final (w, h) in [(34.0, 46.0), (90.0, 124.0), (170.0, 240.0)]) {
