@@ -200,6 +200,7 @@ void main() {
             themeMode: mode,
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('de')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             builder: M3eScale.wrap,
             home: child,
           ),
