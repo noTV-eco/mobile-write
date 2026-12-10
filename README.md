@@ -36,4 +36,4 @@ GitHub Actions builds this app on every push to `main` (see `.github/workflows/b
 `ANDROID_KEYSTORE_*` repo secrets are set) and an unsigned iOS `.ipa`, as run artifacts for 30 days and as a GitHub Release for tags `v*`.
 The GitHub repository is a read-only mirror of `git.noemt.dev/noemt/mobile-write`.
 
-Source available, all rights reserved. No license is granted.
+Released under the [MIT License](LICENSE): free to use, modify and distribute, provided "as is" without warranty; the authors are not liable for any damage arising from its use.
