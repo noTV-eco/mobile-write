@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "noemt Write записывает звук вместе с рукописными заметками.";
+"NSCameraUsageDescription" = "noemt Write может вставлять снимки с камеры в заметки.";
+"NSPhotoLibraryUsageDescription" = "noemt Write может вставлять в заметки изображения из медиатеки.";
