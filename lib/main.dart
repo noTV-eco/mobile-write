@@ -106,7 +106,7 @@ class _WriteAppState extends State<WriteApp> {
         themeMode: mode,
         locale: Locale(strings.lang),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [Locale('en'), Locale('de')],
+        supportedLocales: const [Locale('en'), Locale('de'), Locale('ru')],
         builder: (context, child) => L10n(strings: strings, child: M3eScale.wrap(context, child)),
         home: home,
       );
